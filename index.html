@@ -16,7 +16,7 @@
 
   <div class="max-w-5xl mx-auto">
 
-    <!-- Header & Stepper (نفس سيكوانس الفيديو) -->
+    <!-- Header & Stepper -->
     <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6">
       <div>
         <h1 class="text-xl font-bold text-white flex items-center gap-2">
@@ -63,7 +63,7 @@
             <h2 class="font-bold text-base text-blue-400">بروفايل الإنفلونسر (Profile to study)</h2>
             <p class="text-xs text-slate-400">حط لينك بروفايل لينكدإن اللي عايز تدرس أسلوبه في الكتابة.</p>
 
-            <input id="profileUrl" type="text" dir="ltr" placeholder="https://www.linkedin.com/in/aymanelsherbiny/"
+            <input id="profileUrl" type="text" dir="ltr" placeholder="https://www.linkedin.com/in/username/"
               class="w-full p-2.5 rounded-lg bg-slate-950 border border-slate-800 text-sm focus:border-blue-500 outline-none">
             <input id="profileLabel" type="text" placeholder="اسم الإنفلونسر (اختياري - للعرض فقط)"
               class="w-full p-2.5 rounded-lg bg-slate-950 border border-slate-800 text-sm focus:border-blue-500 outline-none">
@@ -78,8 +78,8 @@
                   class="w-full p-2 rounded-lg bg-slate-950 border border-slate-800 text-xs outline-none focus:border-blue-500">
               </div>
               <div>
-                <label class="text-[11px] text-slate-400 block mb-1">Groq API Key (اختياري للكتابة التلقائية)</label>
-                <input id="groqKey" type="password" placeholder="gsk_... (سيبه فاضي لو هتنسخ البرومبت)"
+                <label class="text-[11px] text-slate-400 block mb-1">OpenRouter API Key (للكتابة التلقائية)</label>
+                <input id="openrouterKey" type="password" placeholder="sk-or-v1-..."
                   class="w-full p-2 rounded-lg bg-slate-950 border border-slate-800 text-xs outline-none focus:border-blue-500">
               </div>
             </div>
@@ -254,14 +254,14 @@
         </div>
 
         <div class="flex flex-wrap items-center gap-3 pt-1">
-          <button onclick="generateWithGroq()" id="groqBtn" class="bg-emerald-600 hover:bg-emerald-500 px-5 py-2.5 rounded-xl font-bold text-sm">
-            ✨ اكتب البوست تلقائي (بـ Groq API)
+          <button onclick="generateWithOpenRouter()" id="genBtn" class="bg-emerald-600 hover:bg-emerald-500 px-5 py-2.5 rounded-xl font-bold text-sm">
+            ✨ اكتب البوست تلقائي (بـ OpenRouter)
           </button>
           <span id="writeStatus" class="text-xs text-slate-400"></span>
         </div>
       </div>
 
-      <!-- LinkedIn Post Preview Card (نفس شكل شاشة Writing في الفيديو) -->
+      <!-- LinkedIn Post Preview Card -->
       <div id="previewCard" class="hidden bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden">
         <div class="bg-slate-950/70 px-5 py-3 border-b border-slate-800 flex flex-wrap items-center justify-between gap-2">
           <div class="flex items-center gap-2 text-xs">
@@ -298,7 +298,7 @@
       document.getElementById('profileUrl').value = localStorage.getItem('ls_url') || '';
       document.getElementById('profileLabel').value = localStorage.getItem('ls_label') || '';
       document.getElementById('apifyToken').value = localStorage.getItem('apify_token') || '';
-      document.getElementById('groqKey').value = localStorage.getItem('groq_key') || '';
+      document.getElementById('openrouterKey').value = localStorage.getItem('openrouter_key') || '';
       updateSlider();
     };
 
@@ -325,7 +325,7 @@
       localStorage.setItem('ls_url', document.getElementById('profileUrl').value.trim());
       localStorage.setItem('ls_label', document.getElementById('profileLabel').value.trim());
       localStorage.setItem('apify_token', document.getElementById('apifyToken').value.trim());
-      localStorage.setItem('groq_key', document.getElementById('groqKey').value.trim());
+      localStorage.setItem('openrouter_key', document.getElementById('openrouterKey').value.trim());
       if (!document.getElementById('profileUrl').value.trim()) return alert('دخل لينك بروفايل لينكدإن الأول!');
       goStep(2);
     }
@@ -402,7 +402,7 @@
       }
     }
 
-    // ---- Step 3: Local Analytics Dashboard (بدون AI API) ----
+    // ---- Step 3: Local Analytics Dashboard ----
     function median(arr) {
       if (!arr.length) return 0;
       const s = [...arr].sort((a, b) => a - b);
@@ -476,7 +476,6 @@
       document.getElementById('kpiLang').innerText = lang;
       document.getElementById('kpiTotalPosts').innerText = `${n} posts analyzed`;
 
-      // Groups
       const formats = {}, lengths = { 'short (<300)': [], 'medium (300-1000)': [], 'long (>1000)': [] }, hooks = {}, ctas = {};
       const dayNames = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
       const days = dayNames.map(d => ({ day: d, list: [] }));
@@ -498,7 +497,6 @@
       const topHooks = renderBarList('hooksBox', hooks, 'bg-indigo-500');
       const topCtas = renderBarList('ctaBox', ctas, 'bg-emerald-500');
 
-      // Days Bar Chart
       const maxDayCount = Math.max(...days.map(d => d.list.length), 1);
       document.getElementById('daysChart').innerHTML = days.map(d => {
         const avg = d.list.length ? Math.round(d.list.reduce((s, p) => s + p.engagement, 0) / d.list.length) : 0;
@@ -512,7 +510,6 @@
         `;
       }).join('');
 
-      // Top 5 Posts
       const topPosts = [...scrapedPosts].sort((a, b) => b.engagement - a.engagement).slice(0, 5);
       document.getElementById('topPostsBox').innerHTML = topPosts.map(p => `
         <div class="bg-slate-950 border border-slate-800 rounded-xl p-3.5 text-xs space-y-2">
@@ -527,7 +524,6 @@
         </div>
       `).join('');
 
-      // Save text summary for Step 4
       insightsSummaryText = `
 - متوسط التفاعل: ${avgEng} (Median: ${medEng}) | متوسط طول البوست: ${avgLen} حرف | اللغة: ${lang}
 - أفضل Format: ${topFormats[0]?.key || 'text'} (${topFormats[0]?.avg || 0} تفاعل)
@@ -539,7 +535,7 @@ ${topPosts.slice(0, 3).map((p, i) => `(${i+1}) [تفاعل: ${p.engagement} | ho
       `.trim();
     }
 
-    // ---- Step 4: Writing ----
+    // ---- Step 4: Writing via OpenRouter ----
     function buildFinalPrompt() {
       const ctx = document.getElementById('userContext').value.trim() || 'صانع محتوى مهني على لينكدإن';
       const idea = document.getElementById('postIdea').value.trim();
@@ -564,32 +560,41 @@ ${insightsSummaryText || 'لم يتم سحب بوستات بعد — اعتمد 
     function copySmartPrompt() {
       if (!document.getElementById('postIdea').value.trim()) return alert('اكتب فكرة البوست الأول!');
       navigator.clipboard.writeText(buildFinalPrompt());
-      document.getElementById('writeStatus').innerText = '✅ تم نسخ البرومبت الكامل (بالـ Insights والـ Context)! اعمله Paste في شات Gemini أو Claude.';
+      document.getElementById('writeStatus').innerText = '✅ تم نسخ البرومبت الكامل! اعمله Paste في شات Gemini أو Claude.';
     }
 
-    async function generateWithGroq() {
-      const key = document.getElementById('groqKey').value.trim();
+    async function generateWithOpenRouter() {
+      const key = document.getElementById('openrouterKey').value.trim();
       const idea = document.getElementById('postIdea').value.trim();
       const status = document.getElementById('writeStatus');
+      const btn = document.getElementById('genBtn');
 
       if (!idea) return alert('اكتب فكرة البوست الأول!');
-      if (!key) return alert('لو معندكش مفتاح Groq، اضغط زرار "نسخ البرومبت للشات (بدون API)" واستخدمه مجاناً هنا!');
+      if (!key) return alert('دخل OpenRouter API Key في خطوة 1 (Profile) الأول، أو استخدم زرار نسخ البرومبت!');
 
-      status.innerText = 'جاري كتابة البوست بـ Groq...';
+      status.innerText = 'جاري كتابة البوست بـ OpenRouter...';
+      btn.disabled = true;
+
       try {
-        const res = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+        const res = await fetch('https://openrouter.ai/api/v1/chat/completions', {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${key}` },
+          headers: {
+            'Authorization': `Bearer ${key}`,
+            'HTTP-Referer': window.location.href,
+            'X-Title': 'LinkedIn Strategist',
+            'Content-Type': 'application/json'
+          },
           body: JSON.stringify({
-            model: 'llama-3.3-70b-versatile',
-            messages: [{ role: 'user', content: buildFinalPrompt() }],
-            temperature: 0.7
+            model: 'openrouter/free',
+            messages: [{ role: 'user', content: buildFinalPrompt() }]
           })
         });
         const data = await res.json();
-        if (data.error) throw new Error(data.error.message);
+        if (data.error) throw new Error(data.error.message || JSON.stringify(data.error));
 
-        const post = data.choices[0].message.content;
+        const post = data.choices?.[0]?.message?.content;
+        if (!post) throw new Error('لم يتم استلام رد من OpenRouter');
+
         const author = document.getElementById('userName').value.trim() || 'Your Profile';
         document.getElementById('previewAuthor').innerText = author;
         document.getElementById('avatarInitial').innerText = author.charAt(0).toUpperCase();
@@ -600,6 +605,8 @@ ${insightsSummaryText || 'لم يتم سحب بوستات بعد — اعتمد 
         status.innerText = '✅ تم كتابة البوست! تقدر تعدل عليه مباشرة أو تنسخه.';
       } catch (err) {
         status.innerText = '❌ خطأ: ' + err.message;
+      } finally {
+        btn.disabled = false;
       }
     }
 
