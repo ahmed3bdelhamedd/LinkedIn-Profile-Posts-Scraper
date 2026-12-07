@@ -3,157 +3,609 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>LinkedIn AI Post Generator</title>
+  <title>LinkedIn Strategist — 4-Step Workflow</title>
   <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    body { font-family: system-ui, -apple-system, 'Segoe UI', Tahoma, sans-serif; }
+    .tab-active { background: #2563eb; color: #fff; border-color: #3b82f6; }
+    .tab-inactive { background: #0f172a; color: #94a3b8; border-color: #1e293b; }
+    .tab-inactive:hover { color: #e2e8f0; border-color: #334155; }
+  </style>
 </head>
-<body class="bg-slate-950 text-slate-100 p-4 md:p-8 max-w-3xl mx-auto font-sans">
+<body class="bg-slate-950 text-slate-100 min-h-screen p-4 md:p-8">
 
-  <h1 class="text-2xl font-bold mb-6 text-blue-400">أداة تحليل وكتابة بوستات لينكدإن</h1>
+  <div class="max-w-5xl mx-auto">
 
-  <!-- 0. إعدادات المفاتيح (تُحفظ في متصفحك فقط) -->
-  <div class="bg-slate-900 border border-slate-800 p-4 rounded-xl mb-4">
-    <h2 class="font-bold mb-3 text-sm text-slate-300">🔑 مفاتيح الـ API (تُحفظ في متصفحك فقط)</h2>
-    <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
-      <input id="apifyToken" type="password" placeholder="Apify API Token"
-        class="p-2.5 rounded-lg bg-slate-800 border border-slate-700 text-sm focus:outline-none focus:border-blue-500">
-      <input id="geminiKey" type="password" placeholder="Gemini API Key"
-        class="p-2.5 rounded-lg bg-slate-800 border border-slate-700 text-sm focus:outline-none focus:border-blue-500">
+    <!-- Header & Stepper (نفس سيكوانس الفيديو) -->
+    <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6">
+      <div>
+        <h1 class="text-xl font-bold text-white flex items-center gap-2">
+          <span class="bg-blue-600 text-xs px-2 py-1 rounded">in</span>
+          LinkedIn Strategist
+        </h1>
+        <p class="text-xs text-slate-400 mt-1">سحب بوستات الإنفلونسر ← استخراج الـ Insights ← كتابة بوستات على أسلوبه بلسانك</p>
+      </div>
+
+      <!-- 4 Steps Navigation -->
+      <div class="grid grid-cols-4 gap-2 bg-slate-900/80 p-1.5 rounded-xl border border-slate-800 text-xs font-bold">
+        <button onclick="goStep(1)" id="tab1" class="tab-active px-3 py-2 rounded-lg border transition">1 · Profile</button>
+        <button onclick="goStep(2)" id="tab2" class="tab-inactive px-3 py-2 rounded-lg border transition">2 · Scraping</button>
+        <button onclick="goStep(3)" id="tab3" class="tab-inactive px-3 py-2 rounded-lg border transition">3 · Insights</button>
+        <button onclick="goStep(4)" id="tab4" class="tab-inactive px-3 py-2 rounded-lg border transition">4 · Writing</button>
+      </div>
     </div>
-    <button onclick="saveKeys()" class="mt-3 bg-slate-700 hover:bg-slate-600 px-3 py-1.5 rounded-lg text-xs font-bold">
-      حفظ المفاتيح
-    </button>
-    <span id="saveMsg" class="text-xs text-emerald-400 mr-2 hidden">تم الحفظ ✓</span>
-  </div>
 
-  <!-- 1. بياناتك (Context) -->
-  <div class="bg-slate-900 border border-slate-800 p-4 rounded-xl mb-4">
-    <h2 class="font-bold mb-2">1. نبذة عنك (Context)</h2>
-    <textarea id="myContext" rows="2" class="w-full p-2.5 rounded-lg bg-slate-800 border border-slate-700 text-sm" 
-      placeholder="مثال: محلل مالي ومطور أنظمة ERP، جمهوري طلاب وخريجين، أسلوبي عملي ومباشر..."></textarea>
-  </div>
+    <!-- ==================== STEP 1: PROFILE ==================== -->
+    <section id="step1" class="space-y-4">
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
 
-  <!-- 2. سحب وتحليل البروفايل -->
-  <div class="bg-slate-900 border border-slate-800 p-4 rounded-xl mb-4">
-    <h2 class="font-bold mb-2">2. لينك بروفايل الإنفلونسر</h2>
-    <div class="flex gap-2">
-      <input id="linkedinUrl" type="text" dir="ltr" class="flex-1 p-2.5 rounded-lg bg-slate-800 border border-slate-700 text-sm" 
-        placeholder="https://www.linkedin.com/in/username/">
-      <button onclick="analyzeProfile()" id="analyzeBtn" class="bg-blue-600 hover:bg-blue-500 px-4 py-2 rounded-lg font-bold text-sm whitespace-nowrap">
-        سحب وتحليل
-      </button>
-    </div>
-    <div id="insightsBox" class="mt-4 text-sm text-slate-300 whitespace-pre-line hidden bg-slate-950 p-4 rounded-lg border border-slate-800"></div>
-  </div>
+        <!-- Your Context -->
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-3">
+          <h2 class="font-bold text-base text-blue-400">بياناتك الشخصية (Your Context)</h2>
+          <p class="text-xs text-slate-400">دي المعلومات اللي الـ AI هيستخدمها عشان يكتب بلسانك مش بلسان الإنفلونسر.</p>
 
-  <!-- 3. توليد البوست -->
-  <div class="bg-slate-900 border border-slate-800 p-4 rounded-xl">
-    <h2 class="font-bold mb-2">3. اكتب فكرة البوست الجديد</h2>
-    <input id="postIdea" type="text" class="w-full p-2.5 rounded-lg bg-slate-800 border border-slate-700 text-sm mb-3" 
-      placeholder="مثال: إزاي تبدأ في SAP FICO من الصفر؟">
-    <button onclick="generatePost()" id="genBtn" class="bg-emerald-600 hover:bg-emerald-500 px-4 py-2 rounded-lg font-bold text-sm">
-      اكتب البوست
-    </button>
-    <div id="resultBox" class="mt-4 text-sm text-emerald-200 whitespace-pre-line hidden bg-slate-950 p-4 rounded-lg border border-slate-800"></div>
+          <div>
+            <label class="text-xs text-slate-300 block mb-1">اسمك ومسمّاك الوظيفي (هيظهر في معاينة البوست)</label>
+            <input id="userName" type="text" placeholder="مثال: Ahmed Abdelhamed | Junior Financial Analyst & BIS"
+              class="w-full p-2.5 rounded-lg bg-slate-950 border border-slate-800 text-sm focus:border-blue-500 outline-none">
+          </div>
+
+          <div>
+            <label class="text-xs text-slate-300 block mb-1">أنت مين؟ بتعمل إيه؟ ومين جمهورك؟</label>
+            <textarea id="userContext" rows="4" placeholder="مثال: محلل مالي ومهتم بأنظمة ERP زي SAP FICO و Odoo، مؤسس منصة لتطوير الكارير. جمهوري طلاب وخريجين تجارة و BIS. أسلوبي عملي ومباشر بالعامية المصرية المهنية..."
+              class="w-full p-2.5 rounded-lg bg-slate-950 border border-slate-800 text-sm focus:border-blue-500 outline-none"></textarea>
+          </div>
+        </div>
+
+        <!-- Profiles to study + API Keys -->
+        <div class="space-y-4">
+          <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-3">
+            <h2 class="font-bold text-base text-blue-400">بروفايل الإنفلونسر (Profile to study)</h2>
+            <p class="text-xs text-slate-400">حط لينك بروفايل لينكدإن اللي عايز تدرس أسلوبه في الكتابة.</p>
+
+            <input id="profileUrl" type="text" dir="ltr" placeholder="https://www.linkedin.com/in/aymanelsherbiny/"
+              class="w-full p-2.5 rounded-lg bg-slate-950 border border-slate-800 text-sm focus:border-blue-500 outline-none">
+            <input id="profileLabel" type="text" placeholder="اسم الإنفلونسر (اختياري - للعرض فقط)"
+              class="w-full p-2.5 rounded-lg bg-slate-950 border border-slate-800 text-sm focus:border-blue-500 outline-none">
+          </div>
+
+          <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-3">
+            <h2 class="font-bold text-sm text-slate-300">🔑 مفاتيح الـ API (تُحفظ في متصفحك فقط)</h2>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+              <div>
+                <label class="text-[11px] text-slate-400 block mb-1">Apify API Token (مطلوب للسحب)</label>
+                <input id="apifyToken" type="password" placeholder="apify_api_..."
+                  class="w-full p-2 rounded-lg bg-slate-950 border border-slate-800 text-xs outline-none focus:border-blue-500">
+              </div>
+              <div>
+                <label class="text-[11px] text-slate-400 block mb-1">Groq API Key (اختياري للكتابة التلقائية)</label>
+                <input id="groqKey" type="password" placeholder="gsk_... (سيبه فاضي لو هتنسخ البرومبت)"
+                  class="w-full p-2 rounded-lg bg-slate-950 border border-slate-800 text-xs outline-none focus:border-blue-500">
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="flex justify-end">
+        <button onclick="saveProfileAndNext()" class="bg-blue-600 hover:bg-blue-500 px-6 py-2.5 rounded-xl font-bold text-sm">
+          حفظ والانتقال للـ Scraping ←
+        </button>
+      </div>
+    </section>
+
+    <!-- ==================== STEP 2: SCRAPING ==================== -->
+    <section id="step2" class="hidden space-y-4">
+      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-6 max-w-2xl mx-auto space-y-5">
+        <div>
+          <h2 class="font-bold text-lg text-white">Scrape settings</h2>
+          <p class="text-xs text-slate-400 mt-1">البروفايل المستهدف: <span id="targetDisplay" dir="ltr" class="text-blue-400 font-mono"></span></p>
+        </div>
+
+        <!-- Slider -->
+        <div>
+          <div class="flex justify-between text-sm mb-2">
+            <span class="text-slate-300">Posts per profile: <strong id="postCountLabel" class="text-blue-400">35</strong></span>
+            <span class="text-xs text-slate-500">est. ~$<span id="costEst">0.07</span> on Apify</span>
+          </div>
+          <input id="postLimit" type="range" min="5" max="150" step="5" value="35"
+            oninput="updateSlider()" class="w-full accent-blue-500 cursor-pointer">
+          <div class="flex justify-between text-[11px] text-slate-500 mt-1">
+            <span>5 · quick look</span>
+            <span>150 · deep dive</span>
+          </div>
+        </div>
+
+        <!-- Time Window -->
+        <div>
+          <label class="text-xs text-slate-300 block mb-1.5">Time window</label>
+          <select id="timeWindow" class="w-full p-2.5 rounded-lg bg-slate-950 border border-slate-800 text-sm outline-none">
+            <option value="all">Most recent (no limit)</option>
+            <option value="30">Last 30 days</option>
+            <option value="90">Last 90 days</option>
+          </select>
+        </div>
+
+        <!-- Include Reposts -->
+        <label class="flex items-center gap-2 text-xs text-slate-300 cursor-pointer">
+          <input id="includeReposts" type="checkbox" class="rounded bg-slate-950 border-slate-700 accent-blue-500">
+          Include reposts <span class="text-slate-500">(not their own writing, usually skip)</span>
+        </label>
+
+        <!-- Action Button -->
+        <button onclick="runScraper()" id="scrapeBtn" class="w-full bg-blue-600 hover:bg-blue-500 py-3 rounded-xl font-bold text-sm transition">
+          🚀 Scrape 1 profile
+        </button>
+
+        <div id="scrapeStatus" class="hidden text-xs p-3 rounded-lg bg-slate-950 border border-slate-800 text-slate-300"></div>
+      </div>
+    </section>
+
+    <!-- ==================== STEP 3: INSIGHTS ==================== -->
+    <section id="step3" class="hidden space-y-5">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 class="font-bold text-lg text-white">تحليلات البروفايل (Insights)</h2>
+          <p id="insightsSubtitle" class="text-xs text-slate-400"></p>
+        </div>
+        <button onclick="goStep(4)" class="bg-emerald-600 hover:bg-emerald-500 px-5 py-2 rounded-xl font-bold text-sm">
+          الانتقال لكتابة البوست (Writing) ←
+        </button>
+      </div>
+
+      <!-- 4 KPI Cards -->
+      <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
+        <div class="bg-slate-900 border border-slate-800 rounded-xl p-4">
+          <div id="kpiAvgEng" class="text-2xl font-bold text-white">—</div>
+          <div class="text-xs text-slate-400 mt-1">Avg engagement / post</div>
+          <div id="kpiMedEng" class="text-[11px] text-slate-500 mt-0.5">median —</div>
+        </div>
+        <div class="bg-slate-900 border border-slate-800 rounded-xl p-4">
+          <div id="kpiPostsWeek" class="text-2xl font-bold text-white">—</div>
+          <div class="text-xs text-slate-400 mt-1">Posts per week</div>
+          <div id="kpiOrigSplit" class="text-[11px] text-slate-500 mt-0.5">—</div>
+        </div>
+        <div class="bg-slate-900 border border-slate-800 rounded-xl p-4">
+          <div id="kpiAvgLen" class="text-2xl font-bold text-white">—</div>
+          <div class="text-xs text-slate-400 mt-1">Avg post length (chars)</div>
+          <div id="kpiMedLen" class="text-[11px] text-slate-500 mt-0.5">median —</div>
+        </div>
+        <div class="bg-slate-900 border border-slate-800 rounded-xl p-4">
+          <div id="kpiLang" class="text-2xl font-bold text-white">—</div>
+          <div class="text-xs text-slate-400 mt-1">Primary language</div>
+          <div id="kpiTotalPosts" class="text-[11px] text-slate-500 mt-0.5">— posts analyzed</div>
+        </div>
+      </div>
+
+      <!-- Breakdown Grids -->
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div class="bg-slate-900 border border-slate-800 rounded-xl p-4">
+          <h3 class="font-bold text-sm mb-3 text-slate-200">Format mix <span class="text-xs font-normal text-slate-500">(avg engagement)</span></h3>
+          <div id="formatMixBox" class="space-y-2.5 text-xs"></div>
+        </div>
+
+        <div class="bg-slate-900 border border-slate-800 rounded-xl p-4">
+          <h3 class="font-bold text-sm mb-3 text-slate-200">Post length vs engagement</h3>
+          <div id="lengthMixBox" class="space-y-2.5 text-xs"></div>
+        </div>
+
+        <div class="bg-slate-900 border border-slate-800 rounded-xl p-4">
+          <h3 class="font-bold text-sm mb-3 text-slate-200">Opening hooks</h3>
+          <div id="hooksBox" class="space-y-2.5 text-xs"></div>
+        </div>
+
+        <div class="bg-slate-900 border border-slate-800 rounded-xl p-4">
+          <h3 class="font-bold text-sm mb-3 text-slate-200">Call to action (CTA)</h3>
+          <div id="ctaBox" class="space-y-2.5 text-xs"></div>
+        </div>
+      </div>
+
+      <!-- Posting Days -->
+      <div class="bg-slate-900 border border-slate-800 rounded-xl p-4">
+        <h3 class="font-bold text-sm mb-4 text-slate-200">Posting days <span class="text-xs font-normal text-slate-500">(posts & avg engagement)</span></h3>
+        <div id="daysChart" class="grid grid-cols-7 gap-2 items-end h-32 pt-4 text-center"></div>
+      </div>
+
+      <!-- Top Posts -->
+      <div class="bg-slate-900 border border-slate-800 rounded-xl p-4">
+        <h3 class="font-bold text-sm mb-3 text-slate-200">Top posts <span class="text-xs font-normal text-slate-500">(الأعلى تفاعلاً)</span></h3>
+        <div id="topPostsBox" class="space-y-3"></div>
+      </div>
+    </section>
+
+    <!-- ==================== STEP 4: WRITING ==================== -->
+    <section id="step4" class="hidden space-y-5">
+      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-4">
+        <h2 class="font-bold text-base text-emerald-400">توليد بوست بنفس استراتيجية الإنفلونسر + الـ Context بتاعك</h2>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+          <div class="md:col-span-3">
+            <label class="text-xs text-slate-300 block mb-1">فكرة البوست اللي عايز تكتبه</label>
+            <input id="postIdea" type="text" placeholder="مثال: إزاي طالب تجارة أو BIS يبدأ يتعلم SAP FICO من الصفر؟"
+              class="w-full p-2.5 rounded-lg bg-slate-950 border border-slate-800 text-sm outline-none focus:border-emerald-500">
+          </div>
+
+          <div>
+            <label class="text-xs text-slate-400 block mb-1">نوع الـ Hook</label>
+            <select id="selectedHook" class="w-full p-2 rounded-lg bg-slate-950 border border-slate-800 text-xs">
+              <option value="أقوى Hook حسب التحليل">تلقائي (الأقوى في التحليل)</option>
+              <option value="contrarian (رأي عكس السائد)">Contrarian (رأي عكس السائد)</option>
+              <option value="how / why (إزاي أو ليه)">How / Why (إزاي / ليه)</option>
+              <option value="question (سؤال صادم)">Question (سؤال مباشر)</option>
+              <option value="story (قصة وموقف عملي)">Story (قصة وموقف)</option>
+            </select>
+          </div>
+
+          <div>
+            <label class="text-xs text-slate-400 block mb-1">نوع الـ CTA</label>
+            <select id="selectedCta" class="w-full p-2 rounded-lg bg-slate-950 border border-slate-800 text-xs">
+              <option value="أقوى CTA حسب التحليل">تلقائي (الأقوى في التحليل)</option>
+              <option value="comment (سؤال للتعليقات)">Comment (تفاعل في الكومنتات)</option>
+              <option value="dm (ابعتلي رسالة)">DM (رسالة خاصة)</option>
+              <option value="follow / share (متابعة أو شير)">Follow / Share</option>
+            </select>
+          </div>
+
+          <div class="flex items-end gap-2">
+            <button onclick="copySmartPrompt()" class="flex-1 bg-blue-600 hover:bg-blue-500 py-2 px-3 rounded-lg font-bold text-xs">
+              📋 نسخ البرومبت للشات (بدون API)
+            </button>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-3 pt-1">
+          <button onclick="generateWithGroq()" id="groqBtn" class="bg-emerald-600 hover:bg-emerald-500 px-5 py-2.5 rounded-xl font-bold text-sm">
+            ✨ اكتب البوست تلقائي (بـ Groq API)
+          </button>
+          <span id="writeStatus" class="text-xs text-slate-400"></span>
+        </div>
+      </div>
+
+      <!-- LinkedIn Post Preview Card (نفس شكل شاشة Writing في الفيديو) -->
+      <div id="previewCard" class="hidden bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden">
+        <div class="bg-slate-950/70 px-5 py-3 border-b border-slate-800 flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-2 text-xs">
+            <span id="badgeHook" class="bg-blue-500/20 text-blue-300 border border-blue-500/30 px-2.5 py-0.5 rounded-full">hook: auto</span>
+            <span id="badgeCta" class="bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 px-2.5 py-0.5 rounded-full">CTA: auto</span>
+          </div>
+          <button onclick="copyGeneratedPost()" class="bg-slate-800 hover:bg-slate-700 text-xs px-3 py-1.5 rounded-lg font-bold">
+            📋 Copy post
+          </button>
+        </div>
+
+        <div class="p-5 bg-white text-slate-900 m-4 rounded-xl shadow">
+          <div class="flex items-center gap-3 mb-3">
+            <div class="w-10 h-10 rounded-full bg-blue-600 text-white flex items-center justify-center font-bold text-sm" id="avatarInitial">A</div>
+            <div>
+              <div id="previewAuthor" class="font-bold text-sm text-slate-900">Your Name</div>
+              <div class="text-[11px] text-slate-500">now · 🌐</div>
+            </div>
+          </div>
+          <div id="generatedPostText" contenteditable="true" class="text-sm leading-relaxed whitespace-pre-line outline-none"></div>
+        </div>
+      </div>
+    </section>
+
   </div>
 
   <script>
-    let savedInsights = "";
+    let scrapedPosts = [];
+    let insightsSummaryText = "";
 
     window.onload = () => {
+      document.getElementById('userName').value = localStorage.getItem('ls_name') || '';
+      document.getElementById('userContext').value = localStorage.getItem('ls_context') || '';
+      document.getElementById('profileUrl').value = localStorage.getItem('ls_url') || '';
+      document.getElementById('profileLabel').value = localStorage.getItem('ls_label') || '';
       document.getElementById('apifyToken').value = localStorage.getItem('apify_token') || '';
-      document.getElementById('geminiKey').value = localStorage.getItem('gemini_key') || '';
-      document.getElementById('myContext').value = localStorage.getItem('my_context') || '';
+      document.getElementById('groqKey').value = localStorage.getItem('groq_key') || '';
+      updateSlider();
     };
 
-    function saveKeys() {
-      localStorage.setItem('apify_token', document.getElementById('apifyToken').value.trim());
-      localStorage.setItem('gemini_key', document.getElementById('geminiKey').value.trim());
-      const msg = document.getElementById('saveMsg');
-      msg.classList.remove('hidden');
-      setTimeout(() => msg.classList.add('hidden'), 2000);
-    }
-
-    async function askGemini(prompt, apiKey) {
-      const isVertexKey = apiKey.startsWith('AQ.');
-      const url = isVertexKey
-        ? `https://aiplatform.googleapis.com/v1/publishers/google/models/gemini-2.5-flash:generateContent?key=${apiKey}`
-        : `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${apiKey}`;
-
-      const res = await fetch(url, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ contents: [{ role: 'user', parts: [{ text: prompt }] }] })
+    function goStep(n) {
+      [1, 2, 3, 4].forEach(i => {
+        document.getElementById('step' + i).classList.toggle('hidden', i !== n);
+        const tab = document.getElementById('tab' + i);
+        tab.className = (i === n ? 'tab-active' : 'tab-inactive') + ' px-3 py-2 rounded-lg border transition';
       });
-      const data = await res.json();
-      if (data.error) throw new Error(data.error.message);
-      return data.candidates?.[0]?.content?.parts?.[0]?.text || "لم يتم استلام رد من Gemini";
+      if (n === 2) {
+        document.getElementById('targetDisplay').innerText = document.getElementById('profileUrl').value || 'لم يتم إدخال لينك';
+      }
     }
 
-    async function analyzeProfile() {
-      const apifyToken = document.getElementById('apifyToken').value.trim();
-      const geminiKey = document.getElementById('geminiKey').value.trim();
-      const linkedinUrl = document.getElementById('linkedinUrl').value.trim();
-      const box = document.getElementById('insightsBox');
+    function updateSlider() {
+      const v = document.getElementById('postLimit').value;
+      document.getElementById('postCountLabel').innerText = v;
+      document.getElementById('costEst').innerText = (v * 0.002).toFixed(2);
+    }
 
-      if (!apifyToken || !geminiKey) return alert("دخل مفاتيح Apify و Gemini الأول!");
-      if (!linkedinUrl) return alert("دخل لينك بروفايل لينكدإن!");
+    function saveProfileAndNext() {
+      localStorage.setItem('ls_name', document.getElementById('userName').value.trim());
+      localStorage.setItem('ls_context', document.getElementById('userContext').value.trim());
+      localStorage.setItem('ls_url', document.getElementById('profileUrl').value.trim());
+      localStorage.setItem('ls_label', document.getElementById('profileLabel').value.trim());
+      localStorage.setItem('apify_token', document.getElementById('apifyToken').value.trim());
+      localStorage.setItem('groq_key', document.getElementById('groqKey').value.trim());
+      if (!document.getElementById('profileUrl').value.trim()) return alert('دخل لينك بروفايل لينكدإن الأول!');
+      goStep(2);
+    }
 
-      box.classList.remove('hidden');
-      box.innerText = "جاري سحب البوستات من Apify... (بتاخد حوالي 20-30 ثانية)";
+    // ---- Step 2: Scraping via Apify ----
+    async function runScraper() {
+      const token = document.getElementById('apifyToken').value.trim();
+      const url = document.getElementById('profileUrl').value.trim();
+      const limit = parseInt(document.getElementById('postLimit').value);
+      const includeReposts = document.getElementById('includeReposts').checked;
+      const timeWindow = document.getElementById('timeWindow').value;
+      const status = document.getElementById('scrapeStatus');
+      const btn = document.getElementById('scrapeBtn');
+
+      if (!token) return alert('دخل Apify API Token في خطوة 1 (Profile) الأول!');
+      if (!url) return alert('دخل لينك بروفايل لينكدإن!');
+
+      status.classList.remove('hidden');
+      status.innerText = `جاري سحب آخر ${limit} بوست من Apify... (بتاخد من 15 لـ 35 ثانية)`;
+      btn.disabled = true;
 
       try {
-        const apifyUrl = `https://api.apify.com/v2/acts/apimaestro~linkedin-profile-posts/run-sync-get-dataset-items?token=${apifyToken}`;
+        const apifyUrl = `https://api.apify.com/v2/acts/apimaestro~linkedin-profile-posts/run-sync-get-dataset-items?token=${token}`;
         const res = await fetch(apifyUrl, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ username: linkedinUrl, limit: 15 })
+          body: JSON.stringify({ username: url, limit: limit })
         });
-        const posts = await res.json();
-
-        let postsSummary = "";
-        if (Array.isArray(posts)) {
-          posts.forEach(p => {
-            const text = p.text || "";
-            const likes = p.stats?.total_reactions || 0;
-            if (text) postsSummary += `بوست (تفاعل: ${likes}): ${text.slice(0, 300)}\n---\n`;
-          });
+        const raw = await res.json();
+        if (!Array.isArray(raw) || raw.length === 0) {
+          throw new Error('لم يتم سحب أي بوستات. اتأكد من اللينك أو التوكن.');
         }
 
-        if (!postsSummary) {
-          box.innerText = "مقدرتش أسحب بوستات. اتأكد إن اللينك صح أو التوكن شغال.";
-          return;
-        }
+        const now = Date.now();
+        scrapedPosts = raw.map(p => {
+          const text = (p.text || p.commentary || '').trim();
+          const reactions = p.stats?.total_reactions ?? p.stats?.like ?? p.numLikes ?? 0;
+          const comments = p.stats?.comments ?? p.numComments ?? 0;
+          const shares = p.stats?.reposts ?? p.numShares ?? 0;
+          const isRepost = p.post_type === 'repost' || Boolean(p.isRepost);
+          const ts = p.posted_at?.timestamp || (p.posted_at?.date ? Date.parse(p.posted_at.date) : Date.now());
 
-        box.innerText = "تم سحب البوستات! جاري تحليل الأسلوب بـ Gemini...";
-        const prompt = `حلل بوستات لينكدإن دي واستخرج في نقاط مختصرة:\n1. أقوى أنماط الـ Hooks المستخدمة.\n2. هيكل البوست وطوله.\n3. نوع الـ Call to Action اللي بيجيب أعلى تفاعل.\n\nالبوستات:\n${postsSummary}`;
-        
-        savedInsights = await askGemini(prompt, geminiKey);
-        box.innerText = savedInsights;
+          let format = 'text';
+          const mType = (p.media?.type || '').toLowerCase();
+          if (mType.includes('video') || p.video) format = 'video';
+          else if (mType.includes('carousel') || mType.includes('document') || (p.media?.items?.length > 1)) format = 'multi-image';
+          else if (mType.includes('image') || p.media?.url || (p.media?.items?.length === 1)) format = 'image';
+
+          return {
+            text, reactions, comments, shares,
+            engagement: reactions + comments + shares,
+            isRepost, format, timestamp: ts,
+            length: text.length
+          };
+        }).filter(p => {
+          if (!p.text) return false;
+          if (!includeReposts && p.isRepost) return false;
+          if (timeWindow !== 'all') {
+            const days = parseInt(timeWindow);
+            if ((now - p.timestamp) > days * 86400000) return false;
+          }
+          return true;
+        });
+
+        if (scrapedPosts.length === 0) throw new Error('كل البوستات اتفلترت! جرب تغير الفترة الزمنية أو تفعّل Reposts.');
+
+        status.innerText = `✅ تم سحب ${scrapedPosts.length} بوست بنجاح! جاري بناء الداشبورد...`;
+        buildInsights();
+        setTimeout(() => goStep(3), 500);
       } catch (err) {
-        box.innerText = "حصل خطأ: " + err.message;
+        status.innerText = '❌ خطأ: ' + err.message;
+      } finally {
+        btn.disabled = false;
       }
     }
 
-    async function generatePost() {
-      const geminiKey = document.getElementById('geminiKey').value.trim();
-      const context = document.getElementById('myContext').value.trim();
+    // ---- Step 3: Local Analytics Dashboard (بدون AI API) ----
+    function median(arr) {
+      if (!arr.length) return 0;
+      const s = [...arr].sort((a, b) => a - b);
+      const m = Math.floor(s.length / 2);
+      return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2;
+    }
+
+    function detectHook(text) {
+      const firstLine = text.split('\n')[0] || '';
+      if (/[؟?]/.test(firstLine)) return 'question';
+      if (/^(إزاي|ازاي|كيف|ليه|لماذا|how|why)/i.test(firstLine)) return 'how / why';
+      if (/\d+/.test(firstLine)) return 'list / number';
+      if (/(موقف|قصة|امبارح|النهارده|من فترة|story|yesterday)/i.test(firstLine)) return 'story';
+      return 'statement / contrarian';
+    }
+
+    function detectCta(text) {
+      const tail = text.slice(-180);
+      if (/(كومنت|تعليق|رأيك|قولي|اكتب|comment|thoughts)/i.test(tail)) return 'comment';
+      if (/(رسالة|خاص|DM|انبوكس|ابعتلي)/i.test(tail)) return 'dm';
+      if (/(فولو|متابعة|شير|مشاركة|follow|share|repost)/i.test(tail)) return 'follow / share';
+      return 'none / soft';
+    }
+
+    function renderBarList(containerId, groups, colorClass) {
+      const entries = Object.entries(groups).map(([k, list]) => ({
+        key: k,
+        count: list.length,
+        avg: list.length ? Math.round(list.reduce((s, p) => s + p.engagement, 0) / list.length) : 0
+      })).sort((a, b) => b.avg - a.avg);
+
+      const maxAvg = Math.max(...entries.map(e => e.avg), 1);
+      document.getElementById(containerId).innerHTML = entries.map(e => `
+        <div>
+          <div class="flex justify-between mb-1">
+            <span class="text-slate-300 font-medium">${e.key} <span class="text-slate-500">(n=${e.count})</span></span>
+            <span class="text-slate-200 font-bold">${e.avg.toLocaleString()} avg</span>
+          </div>
+          <div class="w-full bg-slate-950 h-2 rounded-full overflow-hidden">
+            <div class="${colorClass} h-full rounded-full" style="width:${Math.max(5, (e.avg / maxAvg) * 100)}%"></div>
+          </div>
+        </div>
+      `).join('');
+      return entries;
+    }
+
+    function buildInsights() {
+      const n = scrapedPosts.length;
+      const engs = scrapedPosts.map(p => p.engagement);
+      const lens = scrapedPosts.map(p => p.length);
+      const avgEng = Math.round(engs.reduce((a, b) => a + b, 0) / n);
+      const medEng = Math.round(median(engs));
+      const avgLen = Math.round(lens.reduce((a, b) => a + b, 0) / n);
+      const medLen = Math.round(median(lens));
+
+      const times = scrapedPosts.map(p => p.timestamp).sort((a, b) => a - b);
+      const spanWeeks = Math.max(1, (times[times.length - 1] - times[0]) / (7 * 86400000));
+      const postsPerWeek = (n / spanWeeks).toFixed(1);
+      const origCount = scrapedPosts.filter(p => !p.isRepost).length;
+
+      const arPosts = scrapedPosts.filter(p => /[\u0600-\u06FF]/.test(p.text)).length;
+      const lang = arPosts >= n / 2 ? 'Arabic' : 'English';
+
+      document.getElementById('insightsSubtitle').innerText = `${document.getElementById('profileLabel').value || document.getElementById('profileUrl').value}`;
+      document.getElementById('kpiAvgEng').innerText = avgEng.toLocaleString();
+      document.getElementById('kpiMedEng').innerText = `median ${medEng.toLocaleString()}`;
+      document.getElementById('kpiPostsWeek').innerText = postsPerWeek;
+      document.getElementById('kpiOrigSplit').innerText = `${origCount} original · ${n - origCount} reposts`;
+      document.getElementById('kpiAvgLen').innerText = avgLen;
+      document.getElementById('kpiMedLen').innerText = `median ${medLen}`;
+      document.getElementById('kpiLang').innerText = lang;
+      document.getElementById('kpiTotalPosts').innerText = `${n} posts analyzed`;
+
+      // Groups
+      const formats = {}, lengths = { 'short (<300)': [], 'medium (300-1000)': [], 'long (>1000)': [] }, hooks = {}, ctas = {};
+      const dayNames = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+      const days = dayNames.map(d => ({ day: d, list: [] }));
+
+      scrapedPosts.forEach(p => {
+        p.hook = detectHook(p.text);
+        p.cta = detectCta(p.text);
+        (formats[p.format] = formats[p.format] || []).push(p);
+        if (p.length < 300) lengths['short (<300)'].push(p);
+        else if (p.length <= 1000) lengths['medium (300-1000)'].push(p);
+        else lengths['long (>1000)'].push(p);
+        (hooks[p.hook] = hooks[p.hook] || []).push(p);
+        (ctas[p.cta] = ctas[p.cta] || []).push(p);
+        days[new Date(p.timestamp).getDay()].list.push(p);
+      });
+
+      const topFormats = renderBarList('formatMixBox', formats, 'bg-blue-500');
+      const topLengths = renderBarList('lengthMixBox', lengths, 'bg-cyan-500');
+      const topHooks = renderBarList('hooksBox', hooks, 'bg-indigo-500');
+      const topCtas = renderBarList('ctaBox', ctas, 'bg-emerald-500');
+
+      // Days Bar Chart
+      const maxDayCount = Math.max(...days.map(d => d.list.length), 1);
+      document.getElementById('daysChart').innerHTML = days.map(d => {
+        const avg = d.list.length ? Math.round(d.list.reduce((s, p) => s + p.engagement, 0) / d.list.length) : 0;
+        const h = Math.max(8, (d.list.length / maxDayCount) * 80);
+        return `
+          <div class="flex flex-col items-center justify-end h-full">
+            <span class="text-[10px] text-slate-400 mb-1">${d.list.length}</span>
+            <div class="w-8 bg-blue-500/80 rounded-t-md" style="height:${h}px" title="Avg eng: ${avg}"></div>
+            <span class="text-[11px] text-slate-300 mt-1.5 font-bold">${d.day}</span>
+          </div>
+        `;
+      }).join('');
+
+      // Top 5 Posts
+      const topPosts = [...scrapedPosts].sort((a, b) => b.engagement - a.engagement).slice(0, 5);
+      document.getElementById('topPostsBox').innerHTML = topPosts.map(p => `
+        <div class="bg-slate-950 border border-slate-800 rounded-xl p-3.5 text-xs space-y-2">
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="bg-blue-600/20 text-blue-300 px-2 py-0.5 rounded font-bold">${p.engagement.toLocaleString()} engagement</span>
+            <span class="text-slate-400">👍 ${p.reactions} · 💬 ${p.comments} · 🔁 ${p.shares}</span>
+            <span class="bg-slate-800 text-slate-300 px-2 py-0.5 rounded">${p.format}</span>
+            <span class="bg-indigo-500/20 text-indigo-300 px-2 py-0.5 rounded">hook: ${p.hook}</span>
+            <span class="bg-emerald-500/20 text-emerald-300 px-2 py-0.5 rounded">CTA: ${p.cta}</span>
+          </div>
+          <p class="text-slate-300 leading-relaxed line-clamp-3">${p.text}</p>
+        </div>
+      `).join('');
+
+      // Save text summary for Step 4
+      insightsSummaryText = `
+- متوسط التفاعل: ${avgEng} (Median: ${medEng}) | متوسط طول البوست: ${avgLen} حرف | اللغة: ${lang}
+- أفضل Format: ${topFormats[0]?.key || 'text'} (${topFormats[0]?.avg || 0} تفاعل)
+- أفضل طول: ${topLengths[0]?.key || 'medium'}
+- أقوى Opening Hook: ${topHooks[0]?.key || 'question'}
+- أقوى CTA: ${topCtas[0]?.key || 'comment'}
+- أمثلة من أعلى 3 بوستات تفاعلاً:
+${topPosts.slice(0, 3).map((p, i) => `(${i+1}) [تفاعل: ${p.engagement} | hook: ${p.hook} | CTA: ${p.cta}]\n${p.text.slice(0, 450)}`).join('\n---\n')}
+      `.trim();
+    }
+
+    // ---- Step 4: Writing ----
+    function buildFinalPrompt() {
+      const ctx = document.getElementById('userContext').value.trim() || 'صانع محتوى مهني على لينكدإن';
       const idea = document.getElementById('postIdea').value.trim();
-      const box = document.getElementById('resultBox');
+      const hook = document.getElementById('selectedHook').value;
+      const cta = document.getElementById('selectedCta').value;
 
-      localStorage.setItem('my_context', context);
-      if (!geminiKey) return alert("دخل مفتاح Gemini الأول!");
-      if (!idea) return alert("اكتب فكرة البوست!");
+      return `أنت استراتيجي وكاتب محتوى محترف على LinkedIn.
+بياناتي وجمهوري (Context):
+${ctx}
 
-      box.classList.remove('hidden');
-      box.innerText = "جاري كتابة البوست...";
+تحليل أسلوب الإنفلونسر الناجح (Insights & Top Posts):
+${insightsSummaryText || 'لم يتم سحب بوستات بعد — اعتمد على أفضل ممارسات لينكدإن.'}
 
+المطلوب:
+اكتبلي بوست LinkedIn احترافي عن الفكرة دي: "${idea}"
+- التزم بنوع الـ Hook ده: ${hook}
+- التزم بنوع الـ CTA ده في النهاية: ${cta}
+- اكتب بنفس هيكل البوست الناجح (مسافات واضحة، فقرات قصيرة، بدون كليشيهات) لكن بلساني ومجالي ونبرة صوتي (العامية المصرية المهنية).
+- اكتب البوست جاهز للنشر مباشرة بدون أي مقدمات.`;
+    }
+
+    function copySmartPrompt() {
+      if (!document.getElementById('postIdea').value.trim()) return alert('اكتب فكرة البوست الأول!');
+      navigator.clipboard.writeText(buildFinalPrompt());
+      document.getElementById('writeStatus').innerText = '✅ تم نسخ البرومبت الكامل (بالـ Insights والـ Context)! اعمله Paste في شات Gemini أو Claude.';
+    }
+
+    async function generateWithGroq() {
+      const key = document.getElementById('groqKey').value.trim();
+      const idea = document.getElementById('postIdea').value.trim();
+      const status = document.getElementById('writeStatus');
+
+      if (!idea) return alert('اكتب فكرة البوست الأول!');
+      if (!key) return alert('لو معندكش مفتاح Groq، اضغط زرار "نسخ البرومبت للشات (بدون API)" واستخدمه مجاناً هنا!');
+
+      status.innerText = 'جاري كتابة البوست بـ Groq...';
       try {
-        const prompt = `أنت كاتب محتوى محترف على لينكدإن.\nبياناتي وأسلوبي: ${context}\nاستراتيجية الكتابة الناجحة اللي هنمشي عليها:\n${savedInsights}\n\nاكتبلي بوست لينكدإن احترافي بالعامية المصرية المهنية عن الفكرة دي: ${idea}`;
-        const post = await askGemini(prompt, geminiKey);
-        box.innerText = post;
+        const res = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${key}` },
+          body: JSON.stringify({
+            model: 'llama-3.3-70b-versatile',
+            messages: [{ role: 'user', content: buildFinalPrompt() }],
+            temperature: 0.7
+          })
+        });
+        const data = await res.json();
+        if (data.error) throw new Error(data.error.message);
+
+        const post = data.choices[0].message.content;
+        const author = document.getElementById('userName').value.trim() || 'Your Profile';
+        document.getElementById('previewAuthor').innerText = author;
+        document.getElementById('avatarInitial').innerText = author.charAt(0).toUpperCase();
+        document.getElementById('badgeHook').innerText = 'hook: ' + document.getElementById('selectedHook').value;
+        document.getElementById('badgeCta').innerText = 'CTA: ' + document.getElementById('selectedCta').value;
+        document.getElementById('generatedPostText').innerText = post;
+        document.getElementById('previewCard').classList.remove('hidden');
+        status.innerText = '✅ تم كتابة البوست! تقدر تعدل عليه مباشرة أو تنسخه.';
       } catch (err) {
-        box.innerText = "حصل خطأ: " + err.message;
+        status.innerText = '❌ خطأ: ' + err.message;
       }
+    }
+
+    function copyGeneratedPost() {
+      navigator.clipboard.writeText(document.getElementById('generatedPostText').innerText);
+      document.getElementById('writeStatus').innerText = '✅ تم نسخ البوست!';
     }
   </script>
 </body>
