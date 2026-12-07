@@ -216,13 +216,24 @@
     <!-- ==================== STEP 4: WRITING ==================== -->
     <section id="step4" class="hidden space-y-5">
       <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-4">
-        <h2 class="font-bold text-base text-emerald-400">توليد بوست بنفس استراتيجية الإنفلونسر + الـ Context بتاعك</h2>
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h2 class="font-bold text-base text-emerald-400">توليد بوست بنفس استراتيجية الإنفلونسر + الـ Context بتاعك</h2>
+          <span id="savedPostsBadge" class="text-[11px] text-slate-400 bg-slate-950 border border-slate-800 px-2.5 py-1 rounded-full"></span>
+        </div>
 
         <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
           <div class="md:col-span-3">
             <label class="text-xs text-slate-300 block mb-1">فكرة البوست اللي عايز تكتبه</label>
             <input id="postIdea" type="text" placeholder="مثال: إزاي طالب تجارة أو BIS يبدأ يتعلم SAP FICO من الصفر؟"
               class="w-full p-2.5 rounded-lg bg-slate-950 border border-slate-800 text-sm outline-none focus:border-emerald-500">
+          </div>
+
+          <div>
+            <label class="text-xs text-slate-400 block mb-1">لغة البوست</label>
+            <select id="postLang" class="w-full p-2 rounded-lg bg-slate-950 border border-slate-800 text-xs">
+              <option value="ar">عامية مصرية مهنية (Arabic)</option>
+              <option value="en">إنجليزي احترافي (English)</option>
+            </select>
           </div>
 
           <div>
@@ -245,17 +256,14 @@
               <option value="follow / share (متابعة أو شير)">Follow / Share</option>
             </select>
           </div>
-
-          <div class="flex items-end gap-2">
-            <button onclick="copySmartPrompt()" class="flex-1 bg-blue-600 hover:bg-blue-500 py-2 px-3 rounded-lg font-bold text-xs">
-              📋 نسخ البرومبت للشات (بدون API)
-            </button>
-          </div>
         </div>
 
         <div class="flex flex-wrap items-center gap-3 pt-1">
           <button onclick="generateWithOpenRouter()" id="genBtn" class="bg-emerald-600 hover:bg-emerald-500 px-5 py-2.5 rounded-xl font-bold text-sm">
             ✨ اكتب البوست تلقائي (بـ OpenRouter)
+          </button>
+          <button onclick="copySmartPrompt()" class="bg-blue-600 hover:bg-blue-500 px-4 py-2.5 rounded-xl font-bold text-xs">
+            📋 نسخ البرومبت للشات (بدون API)
           </button>
           <span id="writeStatus" class="text-xs text-slate-400"></span>
         </div>
@@ -281,7 +289,7 @@
               <div class="text-[11px] text-slate-500">now · 🌐</div>
             </div>
           </div>
-          <div id="generatedPostText" contenteditable="true" class="text-sm leading-relaxed whitespace-pre-line outline-none"></div>
+          <div id="generatedPostText" dir="auto" contenteditable="true" class="text-sm leading-relaxed whitespace-pre-line outline-none"></div>
         </div>
       </div>
     </section>
@@ -300,7 +308,26 @@
       document.getElementById('apifyToken').value = localStorage.getItem('apify_token') || '';
       document.getElementById('openrouterKey').value = localStorage.getItem('openrouter_key') || '';
       updateSlider();
+
+      // استرجاع آخر بوستات مسحوبة تلقائياً عشان متتمسحش مع الـ Refresh
+      const saved = localStorage.getItem('ls_posts');
+      if (saved) {
+        try {
+          scrapedPosts = JSON.parse(saved);
+          if (Array.isArray(scrapedPosts) && scrapedPosts.length > 0) {
+            buildInsights();
+          }
+        } catch (e) {}
+      }
+      updateSavedBadge();
     };
+
+    function updateSavedBadge() {
+      const el = document.getElementById('savedPostsBadge');
+      el.innerText = scrapedPosts.length
+        ? `📊 معتمد على ${scrapedPosts.length} بوست محفوظ`
+        : '⚠️ لم يتم سحب بوستات بعد (هيكتب بأسلوب عام)';
+    }
 
     function goStep(n) {
       [1, 2, 3, 4].forEach(i => {
@@ -311,6 +338,7 @@
       if (n === 2) {
         document.getElementById('targetDisplay').innerText = document.getElementById('profileUrl').value || 'لم يتم إدخال لينك';
       }
+      if (n === 4) updateSavedBadge();
     }
 
     function updateSlider() {
@@ -392,8 +420,10 @@
 
         if (scrapedPosts.length === 0) throw new Error('كل البوستات اتفلترت! جرب تغير الفترة الزمنية أو تفعّل Reposts.');
 
-        status.innerText = `✅ تم سحب ${scrapedPosts.length} بوست بنجاح! جاري بناء الداشبورد...`;
+        localStorage.setItem('ls_posts', JSON.stringify(scrapedPosts));
+        status.innerText = `✅ تم سحب وحفظ ${scrapedPosts.length} بوست بنجاح! جاري بناء الداشبورد...`;
         buildInsights();
+        updateSavedBadge();
         setTimeout(() => goStep(3), 500);
       } catch (err) {
         status.innerText = '❌ خطأ: ' + err.message;
@@ -541,6 +571,11 @@ ${topPosts.slice(0, 3).map((p, i) => `(${i+1}) [تفاعل: ${p.engagement} | ho
       const idea = document.getElementById('postIdea').value.trim();
       const hook = document.getElementById('selectedHook').value;
       const cta = document.getElementById('selectedCta').value;
+      const lang = document.getElementById('postLang').value;
+
+      const langInstruction = lang === 'ar'
+        ? 'اكتب البوست بالكامل بالعامية المصرية المهنية (مع الحفاظ على المصطلحات التقنية بالإنجليزي زي ما هي). ممنوع تكتب البوست بالإنجليزي.'
+        : 'Write the entire LinkedIn post in crisp, natural, punchy English. Avoid robotic clichés.';
 
       return `أنت استراتيجي وكاتب محتوى محترف على LinkedIn.
 بياناتي وجمهوري (Context):
@@ -550,11 +585,11 @@ ${ctx}
 ${insightsSummaryText || 'لم يتم سحب بوستات بعد — اعتمد على أفضل ممارسات لينكدإن.'}
 
 المطلوب:
-اكتبلي بوست LinkedIn احترافي عن الفكرة دي: "${idea}"
+اكتبلي بوست LinkedIn احترافي ومفصل (حوالي 500 إلى 800 حرف) عن الفكرة دي: "${idea}"
+- ${langInstruction}
 - التزم بنوع الـ Hook ده: ${hook}
 - التزم بنوع الـ CTA ده في النهاية: ${cta}
-- اكتب بنفس هيكل البوست الناجح (مسافات واضحة، فقرات قصيرة، بدون كليشيهات) لكن بلساني ومجالي ونبرة صوتي (العامية المصرية المهنية).
-- اكتب البوست جاهز للنشر مباشرة بدون أي مقدمات.`;
+- استخدم مسافات واضحة وفقرات قصيرة (سطر أو سطرين لكل فقرة) بدون أي مقدمات أو كلام خارج البوست.`;
     }
 
     function copySmartPrompt() {
@@ -563,37 +598,55 @@ ${insightsSummaryText || 'لم يتم سحب بوستات بعد — اعتمد 
       document.getElementById('writeStatus').innerText = '✅ تم نسخ البرومبت الكامل! اعمله Paste في شات Gemini أو Claude.';
     }
 
+    async function callOpenRouter(key, model, prompt, lang) {
+      const sys = lang === 'ar'
+        ? 'أنت كاتب محتوى لينكدإن مصري محترف. يجب أن تكون كل ردودك بالعامية المصرية المهنية فقط بدون أي مقدمات.'
+        : 'You are an expert LinkedIn ghostwriter. Output only the ready-to-publish LinkedIn post in natural English.';
+
+      const res = await fetch('https://openrouter.ai/api/v1/chat/completions', {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${key}`,
+          'HTTP-Referer': window.location.href,
+          'X-Title': 'LinkedIn Strategist',
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+          model: model,
+          messages: [
+            { role: 'system', content: sys },
+            { role: 'user', content: prompt }
+          ]
+        })
+      });
+      const data = await res.json();
+      if (data.error) throw new Error(data.error.message || JSON.stringify(data.error));
+      const text = data.choices?.[0]?.message?.content;
+      if (!text) throw new Error('لم يتم استلام رد');
+      return text;
+    }
+
     async function generateWithOpenRouter() {
       const key = document.getElementById('openrouterKey').value.trim();
       const idea = document.getElementById('postIdea').value.trim();
+      const lang = document.getElementById('postLang').value;
       const status = document.getElementById('writeStatus');
       const btn = document.getElementById('genBtn');
 
       if (!idea) return alert('اكتب فكرة البوست الأول!');
       if (!key) return alert('دخل OpenRouter API Key في خطوة 1 (Profile) الأول، أو استخدم زرار نسخ البرومبت!');
 
-      status.innerText = 'جاري كتابة البوست بـ OpenRouter...';
+      status.innerText = 'جاري كتابة البوست...';
       btn.disabled = true;
 
       try {
-        const res = await fetch('https://openrouter.ai/api/v1/chat/completions', {
-          method: 'POST',
-          headers: {
-            'Authorization': `Bearer ${key}`,
-            'HTTP-Referer': window.location.href,
-            'X-Title': 'LinkedIn Strategist',
-            'Content-Type': 'application/json'
-          },
-          body: JSON.stringify({
-            model: 'openrouter/free',
-            messages: [{ role: 'user', content: buildFinalPrompt() }]
-          })
-        });
-        const data = await res.json();
-        if (data.error) throw new Error(data.error.message || JSON.stringify(data.error));
-
-        const post = data.choices?.[0]?.message?.content;
-        if (!post) throw new Error('لم يتم استلام رد من OpenRouter');
+        const prompt = buildFinalPrompt();
+        let post;
+        try {
+          post = await callOpenRouter(key, 'meta-llama/llama-3.3-70b-instruct:free', prompt, lang);
+        } catch (e) {
+          post = await callOpenRouter(key, 'openrouter/free', prompt, lang);
+        }
 
         const author = document.getElementById('userName').value.trim() || 'Your Profile';
         document.getElementById('previewAuthor').innerText = author;
