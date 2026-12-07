@@ -1,0 +1,69 @@
+<?php
+header('Content-Type: application/json');
+
+// 1. حط المفاتيح بتاعتك هنا
+$APIFY_TOKEN  = "YOUR_APIFY_API_TOKEN";
+$GEMINI_KEY   = "YOUR_GEMINI_API_KEY";
+
+$input = json_decode(file_get_contents('php://input'), true);
+$action = $input['action'] ?? '';
+
+// دالة مساعدة لإرسال الطلبات (cURL)
+function postRequest($url, $data) {
+    $ch = curl_init($url);
+    curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
+    curl_setopt($ch, CURLOPT_POST, true);
+    curl_setopt($ch, CURLOPT_HTTPHEADER, ['Content-Type: application/json']);
+    curl_setopt($ch, CURLOPT_POSTFIELDS, json_encode($data));
+    $response = curl_exec($ch);
+    curl_close($ch);
+    return json_decode($response, true);
+}
+
+// دالة التواصل مع Gemini
+function askGemini($prompt, $apiKey) {
+    $url = "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=" . $apiKey;
+    $res = postRequest($url, [
+        "contents" => [["parts" => [["text" => $prompt]]]]
+    ]);
+    return $res['candidates'][0]['content']['parts'][0]['text'] ?? "حصل خطأ في الـ AI";
+}
+
+// --- الخطوة الأولى: سحب وتحليل البوستات ---
+if ($action === 'analyze') {
+    $linkedinUrl = $input['url'];
+
+    // استدعاء Apify LinkedIn Posts Scraper (بيستنى النتيجة ويرجعها فوراً)
+    $apifyUrl = "https://api.apify.com/v2/acts/apimaestro~linkedin-profile-posts/run-sync-get-dataset-items?token=" . $APIFY_TOKEN;
+    $posts = postRequest($apifyUrl, [
+        "username" => $linkedinUrl,
+        "limit" => 15
+    ]);
+
+    // تجميع نصوص البوستات وتفاعلها
+    $postsSummary = "";
+    foreach ($posts as $p) {
+        $text = $p['text'] ?? '';
+        $likes = $p['stats']['total_reactions'] ?? 0;
+        if ($text) {
+            $postsSummary .= "بوست (تفاعل: $likes): " . mb_substr($text, 0, 300) . "\n---\n";
+        }
+    }
+
+    // تحليل الأسلوب بالـ AI
+    $prompt = "حلل بوستات لينكدإن دي واستخرج في نقاط مختصرة:\n1. أقوى أنماط الـ Hooks المستخدمة.\n2. هيكل البوست وطوله.\n3. نوع الـ Call to Action اللي بيجيب أعلى تفاعل.\n\nالبوستات:\n" . $postsSummary;
+    $analysis = askGemini($prompt, $GEMINI_KEY);
+
+    echo json_encode(['result' => $analysis]);
+}
+
+// --- الخطوة الثانية: كتابة بوست جديد ---
+if ($action === 'generate') {
+    $prompt = "أنت كاتب محتوى محترف على لينكدإن.\n"
+            . "بياناتي وأسلوبي: {$input['context']}\n"
+            . "استراتيجية الكتابة الناجحة اللي هنمشي عليها:\n{$input['insights']}\n\n"
+            . "اكتبلي بوست لينكدإن احترافي بالعامية المصرية المهنية عن الفكرة دي: {$input['idea']}";
+
+    $post = askGemini($prompt, $GEMINI_KEY);
+    echo json_encode(['result' => $post]);
+}
