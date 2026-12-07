@@ -1,86 +1,182 @@
 <!DOCTYPE html>
-<html lang="ar" dir="rtl">
+<html lang="ar" dir="rtl" class="dark">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>LinkedIn Strategist — 4-Step Workflow</title>
+  <title>LinkedIn Strategist — AI Content Studio</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%232563eb'/%3E%3Ctext x='50%25' y='55%25' dominant-baseline='middle' text-anchor='middle' fill='white' font-family='sans-serif' font-weight='bold' font-size='18'%3Ein%3C/text%3E%3C/svg%3E">
+  
+  <!-- Fonts: IBM Plex Sans Arabic & Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  
+  <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"IBM Plex Sans Arabic"', 'Inter', 'sans-serif'],
+          }
+        }
+      }
+    }
+  </script>
+
+  <!-- Lucide Icons & Chart.js -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
   <style>
-    body { font-family: system-ui, -apple-system, 'Segoe UI', Tahoma, sans-serif; }
-    .tab-active { background: #2563eb; color: #fff; border-color: #3b82f6; }
-    .tab-inactive { background: #0f172a; color: #94a3b8; border-color: #1e293b; }
-    .tab-inactive:hover { color: #e2e8f0; border-color: #334155; }
+    body { transition: background-color 0.25s ease, color 0.25s ease; }
+    .glass-card {
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+    }
+    .step-btn-active {
+      background: linear-gradient(135deg, #2563eb, #4f46e5);
+      color: #ffffff;
+      box-shadow: 0 4px 14px -2px rgba(37, 99, 235, 0.4);
+    }
+    /* Custom Scrollbar */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: #334155; border-radius: 9999px; }
   </style>
 </head>
-<body class="bg-slate-950 text-slate-100 min-h-screen p-4 md:p-8">
+<body class="bg-slate-50 text-slate-900 dark:bg-[#070b14] dark:text-slate-100 min-h-screen antialiased selection:bg-blue-500/30">
 
-  <div class="max-w-5xl mx-auto">
+  <!-- Ambient Background Glow (Dark Mode) -->
+  <div class="fixed inset-0 -z-10 overflow-hidden pointer-events-none hidden dark:block">
+    <div class="absolute -top-40 -right-40 w-96 h-96 bg-blue-600/10 rounded-full blur-3xl"></div>
+    <div class="absolute top-1/2 -left-40 w-96 h-96 bg-indigo-600/10 rounded-full blur-3xl"></div>
+  </div>
 
-    <!-- Header & Stepper -->
-    <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6">
-      <div>
-        <h1 class="text-xl font-bold text-white flex items-center gap-2">
-          <span class="bg-blue-600 text-xs px-2 py-1 rounded">in</span>
-          LinkedIn Strategist
-        </h1>
-        <p class="text-xs text-slate-400 mt-1">سحب بوستات الإنفلونسر ← استخراج الـ Insights ← كتابة بوستات على أسلوبه بلسانك</p>
+  <!-- Toast Container -->
+  <div id="toastContainer" class="fixed bottom-5 left-5 z-50 flex flex-col gap-2 max-w-sm"></div>
+
+  <!-- Top Navbar -->
+  <header class="sticky top-0 z-30 border-b border-slate-200/80 dark:border-slate-800/80 bg-white/80 dark:bg-[#070b14]/80 glass-card">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
+      <div class="flex items-center gap-3">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-blue-600 to-indigo-600 flex items-center justify-center text-white font-bold shadow-lg shadow-blue-500/20">
+          in
+        </div>
+        <div>
+          <h1 class="font-bold text-base leading-tight tracking-tight">LinkedIn Strategist</h1>
+          <p class="text-[11px] text-slate-500 dark:text-slate-400" data-i18n="subtitle">استوديو تحليل وكتابة المحتوى</p>
+        </div>
       </div>
 
-      <!-- 4 Steps Navigation -->
-      <div class="grid grid-cols-4 gap-2 bg-slate-900/80 p-1.5 rounded-xl border border-slate-800 text-xs font-bold">
-        <button onclick="goStep(1)" id="tab1" class="tab-active px-3 py-2 rounded-lg border transition">1 · Profile</button>
-        <button onclick="goStep(2)" id="tab2" class="tab-inactive px-3 py-2 rounded-lg border transition">2 · Scraping</button>
-        <button onclick="goStep(3)" id="tab3" class="tab-inactive px-3 py-2 rounded-lg border transition">3 · Insights</button>
-        <button onclick="goStep(4)" id="tab4" class="tab-inactive px-3 py-2 rounded-lg border transition">4 · Writing</button>
+      <!-- Controls: Theme & Language -->
+      <div class="flex items-center gap-2">
+        <button onclick="toggleLang()" class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold border border-slate-200 dark:border-slate-800 bg-slate-100/70 dark:bg-slate-900/70 hover:bg-slate-200 dark:hover:bg-slate-800 transition">
+          <i data-lucide="languages" class="w-3.5 h-3.5 text-blue-500"></i>
+          <span id="langLabel">EN</span>
+        </button>
+        <button onclick="toggleTheme()" class="p-2 rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-100/70 dark:bg-slate-900/70 hover:bg-slate-200 dark:hover:bg-slate-800 transition" title="Toggle Theme">
+          <i id="themeIcon" data-lucide="sun" class="w-4 h-4 text-amber-500"></i>
+        </button>
       </div>
     </div>
+  </header>
+
+  <main class="max-w-6xl mx-auto px-4 sm:px-6 py-6 sm:py-8">
+
+    <!-- 4-Step Progress Bar -->
+    <nav class="grid grid-cols-2 sm:grid-cols-4 gap-2 p-1.5 rounded-2xl bg-white dark:bg-slate-900/70 border border-slate-200 dark:border-slate-800/80 mb-8 shadow-sm">
+      <button onclick="goStep(1)" id="tab1" class="step-btn-active flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl text-xs font-bold transition">
+        <i data-lucide="user-circle" class="w-4 h-4"></i>
+        <span>1 · <span data-i18n="step1">البروفايل</span></span>
+      </button>
+      <button onclick="goStep(2)" id="tab2" class="text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl text-xs font-bold transition">
+        <i data-lucide="download-cloud" class="w-4 h-4"></i>
+        <span>2 · <span data-i18n="step2">السحب</span></span>
+      </button>
+      <button onclick="goStep(3)" id="tab3" class="text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl text-xs font-bold transition">
+        <i data-lucide="bar-chart-3" class="w-4 h-4"></i>
+        <span>3 · <span data-i18n="step3">التحليلات</span></span>
+      </button>
+      <button onclick="goStep(4)" id="tab4" class="text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl text-xs font-bold transition">
+        <i data-lucide="sparkles" class="w-4 h-4"></i>
+        <span>4 · <span data-i18n="step4">الكتابة</span></span>
+      </button>
+    </nav>
 
     <!-- ==================== STEP 1: PROFILE ==================== -->
-    <section id="step1" class="space-y-4">
-      <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
-
+    <section id="step1" class="space-y-6">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        
         <!-- Your Context -->
-        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-3">
-          <h2 class="font-bold text-base text-blue-400">بياناتك الشخصية (Your Context)</h2>
-          <p class="text-xs text-slate-400">دي المعلومات اللي الـ AI هيستخدمها عشان يكتب بلسانك مش بلسان الإنفلونسر.</p>
-
-          <div>
-            <label class="text-xs text-slate-300 block mb-1">اسمك ومسمّاك الوظيفي (هيظهر في معاينة البوست)</label>
-            <input id="userName" type="text" placeholder="مثال: Ahmed Abdelhamed | Junior Financial Analyst & BIS"
-              class="w-full p-2.5 rounded-lg bg-slate-950 border border-slate-800 text-sm focus:border-blue-500 outline-none">
+        <div class="lg:col-span-7 bg-white dark:bg-slate-900/60 border border-slate-200 dark:border-slate-800/80 rounded-2xl p-6 shadow-sm space-y-4">
+          <div class="flex items-center gap-2.5">
+            <div class="p-2 rounded-lg bg-blue-500/10 text-blue-500">
+              <i data-lucide="briefcase" class="w-4 h-4"></i>
+            </div>
+            <div>
+              <h2 class="font-bold text-sm" data-i18n="ctxTitle">بياناتك الشخصية (Your Context)</h2>
+              <p class="text-xs text-slate-500 dark:text-slate-400" data-i18n="ctxDesc">الـ AI هيستخدمها عشان يكتب بلسانك ومجالك مش بلسان الإنفلونسر.</p>
+            </div>
           </div>
 
-          <div>
-            <label class="text-xs text-slate-300 block mb-1">أنت مين؟ بتعمل إيه؟ ومين جمهورك؟</label>
-            <textarea id="userContext" rows="4" placeholder="مثال: محلل مالي ومهتم بأنظمة ERP زي SAP FICO و Odoo، مؤسس منصة لتطوير الكارير. جمهوري طلاب وخريجين تجارة و BIS. أسلوبي عملي ومباشر بالعامية المصرية المهنية..."
-              class="w-full p-2.5 rounded-lg bg-slate-950 border border-slate-800 text-sm focus:border-blue-500 outline-none"></textarea>
+          <div class="space-y-3">
+            <div>
+              <label class="text-xs font-medium text-slate-600 dark:text-slate-300 block mb-1.5" data-i18n="nameLabel">اسمك والمسمى الوظيفي</label>
+              <input id="userName" type="text" placeholder="Ahmed Abdelhamed | Financial Analyst & ERP Specialist"
+                class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-950/80 border border-slate-200 dark:border-slate-800 text-sm focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 outline-none transition">
+            </div>
+
+            <div>
+              <label class="text-xs font-medium text-slate-600 dark:text-slate-300 block mb-1.5" data-i18n="bioLabel">أنت مين؟ بتعمل إيه؟ ومين جمهورك؟</label>
+              <textarea id="userContext" rows="5" placeholder="مثال: محلل مالي ومطور أنظمة ERP (SAP FICO / Odoo)، مؤسس منصة لتطوير الكارير. جمهوري طلاب وخريجين تجارة و BIS. أسلوبي عملي ومباشر بالعامية المصرية المهنية..."
+                class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-950/80 border border-slate-200 dark:border-slate-800 text-sm focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 outline-none transition"></textarea>
+            </div>
           </div>
         </div>
 
-        <!-- Profiles to study + API Keys -->
-        <div class="space-y-4">
-          <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-3">
-            <h2 class="font-bold text-base text-blue-400">بروفايل الإنفلونسر (Profile to study)</h2>
-            <p class="text-xs text-slate-400">حط لينك بروفايل لينكدإن اللي عايز تدرس أسلوبه في الكتابة.</p>
-
-            <input id="profileUrl" type="text" dir="ltr" placeholder="https://www.linkedin.com/in/username/"
-              class="w-full p-2.5 rounded-lg bg-slate-950 border border-slate-800 text-sm focus:border-blue-500 outline-none">
-            <input id="profileLabel" type="text" placeholder="اسم الإنفلونسر (اختياري - للعرض فقط)"
-              class="w-full p-2.5 rounded-lg bg-slate-950 border border-slate-800 text-sm focus:border-blue-500 outline-none">
-          </div>
-
-          <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-3">
-            <h2 class="font-bold text-sm text-slate-300">🔑 مفاتيح الـ API (تُحفظ في متصفحك فقط)</h2>
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
-              <div>
-                <label class="text-[11px] text-slate-400 block mb-1">Apify API Token (مطلوب للسحب)</label>
-                <input id="apifyToken" type="password" placeholder="apify_api_..."
-                  class="w-full p-2 rounded-lg bg-slate-950 border border-slate-800 text-xs outline-none focus:border-blue-500">
+        <!-- Target Profile & Keys -->
+        <div class="lg:col-span-5 space-y-6">
+          <div class="bg-white dark:bg-slate-900/60 border border-slate-200 dark:border-slate-800/80 rounded-2xl p-6 shadow-sm space-y-4">
+            <div class="flex items-center gap-2.5">
+              <div class="p-2 rounded-lg bg-indigo-500/10 text-indigo-500">
+                <i data-lucide="target" class="w-4 h-4"></i>
               </div>
               <div>
-                <label class="text-[11px] text-slate-400 block mb-1">OpenRouter API Key (للكتابة التلقائية)</label>
+                <h2 class="font-bold text-sm" data-i18n="targetTitle">بروفايل الإنفلونسر</h2>
+                <p class="text-xs text-slate-500 dark:text-slate-400" data-i18n="targetDesc">اللينك اللي عايز تدرس أسلوبه في الكتابة.</p>
+              </div>
+            </div>
+
+            <input id="profileUrl" type="text" dir="ltr" placeholder="https://www.linkedin.com/in/username/"
+              class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-950/80 border border-slate-200 dark:border-slate-800 text-sm focus:border-blue-500 outline-none transition">
+            <input id="profileLabel" type="text" placeholder="اسم الإنفلونسر (اختياري للعرض)"
+              class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-950/80 border border-slate-200 dark:border-slate-800 text-sm focus:border-blue-500 outline-none transition">
+          </div>
+
+          <div class="bg-white dark:bg-slate-900/60 border border-slate-200 dark:border-slate-800/80 rounded-2xl p-6 shadow-sm space-y-4">
+            <div class="flex items-center gap-2.5">
+              <div class="p-2 rounded-lg bg-emerald-500/10 text-emerald-500">
+                <i data-lucide="key-round" class="w-4 h-4"></i>
+              </div>
+              <div>
+                <h2 class="font-bold text-sm" data-i18n="keysTitle">مفاتيح الـ API</h2>
+                <p class="text-[11px] text-slate-500 dark:text-slate-400" data-i18n="keysDesc">تُحفظ محلياً في متصفحك فقط بأمان.</p>
+              </div>
+            </div>
+
+            <div class="space-y-3">
+              <div>
+                <label class="text-[11px] font-medium text-slate-500 dark:text-slate-400 block mb-1">Apify API Token</label>
+                <input id="apifyToken" type="password" placeholder="apify_api_..."
+                  class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-950/80 border border-slate-200 dark:border-slate-800 text-xs outline-none focus:border-blue-500">
+              </div>
+              <div>
+                <label class="text-[11px] font-medium text-slate-500 dark:text-slate-400 block mb-1">OpenRouter API Key</label>
                 <input id="openrouterKey" type="password" placeholder="sk-or-v1-..."
-                  class="w-full p-2 rounded-lg bg-slate-950 border border-slate-800 text-xs outline-none focus:border-blue-500">
+                  class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-950/80 border border-slate-200 dark:border-slate-800 text-xs outline-none focus:border-blue-500">
               </div>
             </div>
           </div>
@@ -88,263 +184,420 @@
       </div>
 
       <div class="flex justify-end">
-        <button onclick="saveProfileAndNext()" class="bg-blue-600 hover:bg-blue-500 px-6 py-2.5 rounded-xl font-bold text-sm">
-          حفظ والانتقال للـ Scraping ←
+        <button onclick="saveProfileAndNext()" class="flex items-center gap-2 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white px-6 py-3 rounded-xl font-bold text-sm shadow-lg shadow-blue-500/25 transition">
+          <span data-i18n="saveNext">حفظ والانتقال للسحب</span>
+          <i data-lucide="arrow-left" class="w-4 h-4 rtl:rotate-0 ltr:rotate-180"></i>
         </button>
       </div>
     </section>
 
     <!-- ==================== STEP 2: SCRAPING ==================== -->
-    <section id="step2" class="hidden space-y-4">
-      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-6 max-w-2xl mx-auto space-y-5">
-        <div>
-          <h2 class="font-bold text-lg text-white">Scrape settings</h2>
-          <p class="text-xs text-slate-400 mt-1">البروفايل المستهدف: <span id="targetDisplay" dir="ltr" class="text-blue-400 font-mono"></span></p>
+    <section id="step2" class="hidden">
+      <div class="max-w-2xl mx-auto bg-white dark:bg-slate-900/60 border border-slate-200 dark:border-slate-800/80 rounded-2xl p-6 sm:p-8 shadow-sm space-y-6">
+        <div class="flex items-start justify-between gap-4 border-b border-slate-200 dark:border-slate-800 pb-4">
+          <div>
+            <h2 class="font-bold text-lg" data-i18n="scrapeTitle">إعدادات سحب البوستات</h2>
+            <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">
+              <span data-i18n="targetLabel">البروفايل:</span>
+              <span id="targetDisplay" dir="ltr" class="text-blue-500 font-mono font-medium"></span>
+            </p>
+          </div>
+          <div class="p-2.5 rounded-xl bg-blue-500/10 text-blue-500">
+            <i data-lucide="radar" class="w-5 h-5"></i>
+          </div>
         </div>
 
         <!-- Slider -->
-        <div>
-          <div class="flex justify-between text-sm mb-2">
-            <span class="text-slate-300">Posts per profile: <strong id="postCountLabel" class="text-blue-400">35</strong></span>
-            <span class="text-xs text-slate-500">est. ~$<span id="costEst">0.07</span> on Apify</span>
+        <div class="space-y-2">
+          <div class="flex justify-between items-center text-sm">
+            <span class="font-medium text-slate-700 dark:text-slate-300"><span data-i18n="postsCount">عدد البوستات:</span> <strong id="postCountLabel" class="text-blue-500 text-base">35</strong></span>
+            <span class="text-xs px-2.5 py-1 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 font-mono">~$<span id="costEst">0.07</span> Apify</span>
           </div>
-          <input id="postLimit" type="range" min="5" max="150" step="5" value="35"
-            oninput="updateSlider()" class="w-full accent-blue-500 cursor-pointer">
-          <div class="flex justify-between text-[11px] text-slate-500 mt-1">
-            <span>5 · quick look</span>
-            <span>150 · deep dive</span>
+          <input id="postLimit" type="range" min="5" max="150" step="5" value="35" oninput="updateSlider()" class="w-full accent-blue-600 cursor-pointer">
+          <div class="flex justify-between text-[11px] text-slate-400">
+            <span>5 · Quick look</span>
+            <span>150 · Deep dive</span>
           </div>
         </div>
 
-        <!-- Time Window -->
-        <div>
-          <label class="text-xs text-slate-300 block mb-1.5">Time window</label>
-          <select id="timeWindow" class="w-full p-2.5 rounded-lg bg-slate-950 border border-slate-800 text-sm outline-none">
-            <option value="all">Most recent (no limit)</option>
-            <option value="30">Last 30 days</option>
-            <option value="90">Last 90 days</option>
-          </select>
+        <!-- Filters -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label class="text-xs font-medium text-slate-600 dark:text-slate-300 block mb-1.5" data-i18n="timeWin">الفترة الزمنية</label>
+            <select id="timeWindow" class="w-full px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-950/80 border border-slate-200 dark:border-slate-800 text-sm outline-none">
+              <option value="all">Most recent (No limit)</option>
+              <option value="30">Last 30 days</option>
+              <option value="90">Last 90 days</option>
+            </select>
+          </div>
+          <div class="flex items-end">
+            <label class="flex items-center gap-2.5 p-2.5 w-full rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950/50 cursor-pointer text-xs font-medium">
+              <input id="includeReposts" type="checkbox" class="w-4 h-4 rounded accent-blue-600">
+              <span data-i18n="incReposts">تضمين الـ Reposts</span>
+            </label>
+          </div>
         </div>
 
-        <!-- Include Reposts -->
-        <label class="flex items-center gap-2 text-xs text-slate-300 cursor-pointer">
-          <input id="includeReposts" type="checkbox" class="rounded bg-slate-950 border-slate-700 accent-blue-500">
-          Include reposts <span class="text-slate-500">(not their own writing, usually skip)</span>
-        </label>
-
-        <!-- Action Button -->
-        <button onclick="runScraper()" id="scrapeBtn" class="w-full bg-blue-600 hover:bg-blue-500 py-3 rounded-xl font-bold text-sm transition">
-          🚀 Scrape 1 profile
+        <button onclick="runScraper()" id="scrapeBtn" class="w-full flex items-center justify-center gap-2 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white py-3.5 rounded-xl font-bold text-sm shadow-lg shadow-blue-500/25 transition disabled:opacity-50">
+          <i data-lucide="play" class="w-4 h-4"></i>
+          <span data-i18n="startScrape">بدء سحب وتحليل البروفايل</span>
         </button>
 
-        <div id="scrapeStatus" class="hidden text-xs p-3 rounded-lg bg-slate-950 border border-slate-800 text-slate-300"></div>
+        <div id="scrapeStatus" class="hidden flex items-center gap-2.5 text-xs p-3.5 rounded-xl bg-blue-500/10 border border-blue-500/20 text-blue-600 dark:text-blue-300">
+          <i data-lucide="loader-2" class="w-4 h-4 animate-spin shrink-0"></i>
+          <span id="scrapeStatusText"></span>
+        </div>
       </div>
     </section>
 
     <!-- ==================== STEP 3: INSIGHTS ==================== -->
-    <section id="step3" class="hidden space-y-5">
-      <div class="flex flex-wrap items-center justify-between gap-3">
+    <section id="step3" class="hidden space-y-6">
+      <div class="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h2 class="font-bold text-lg text-white">تحليلات البروفايل (Insights)</h2>
-          <p id="insightsSubtitle" class="text-xs text-slate-400"></p>
+          <h2 class="font-bold text-xl" data-i18n="insightsTitle">لوحة التحليلات (Insights)</h2>
+          <p id="insightsSubtitle" class="text-xs text-slate-500 dark:text-slate-400 mt-0.5"></p>
         </div>
-        <button onclick="goStep(4)" class="bg-emerald-600 hover:bg-emerald-500 px-5 py-2 rounded-xl font-bold text-sm">
-          الانتقال لكتابة البوست (Writing) ←
+        <button onclick="goStep(4)" class="flex items-center gap-2 bg-emerald-600 hover:bg-emerald-500 text-white px-5 py-2.5 rounded-xl font-bold text-xs shadow-lg shadow-emerald-500/20 transition">
+          <i data-lucide="sparkles" class="w-4 h-4"></i>
+          <span data-i18n="goWrite">الانتقال لكتابة البوست</span>
         </button>
       </div>
 
       <!-- 4 KPI Cards -->
-      <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
-        <div class="bg-slate-900 border border-slate-800 rounded-xl p-4">
-          <div id="kpiAvgEng" class="text-2xl font-bold text-white">—</div>
-          <div class="text-xs text-slate-400 mt-1">Avg engagement / post</div>
-          <div id="kpiMedEng" class="text-[11px] text-slate-500 mt-0.5">median —</div>
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <div class="bg-white dark:bg-slate-900/60 border border-slate-200 dark:border-slate-800/80 rounded-2xl p-5 shadow-sm">
+          <div class="flex items-center justify-between text-slate-400 mb-2">
+            <span class="text-xs font-medium">Avg Engagement</span>
+            <i data-lucide="flame" class="w-4 h-4 text-orange-500"></i>
+          </div>
+          <div id="kpiAvgEng" class="text-2xl font-bold">—</div>
+          <div id="kpiMedEng" class="text-[11px] text-slate-500 mt-1">median —</div>
         </div>
-        <div class="bg-slate-900 border border-slate-800 rounded-xl p-4">
-          <div id="kpiPostsWeek" class="text-2xl font-bold text-white">—</div>
-          <div class="text-xs text-slate-400 mt-1">Posts per week</div>
-          <div id="kpiOrigSplit" class="text-[11px] text-slate-500 mt-0.5">—</div>
+
+        <div class="bg-white dark:bg-slate-900/60 border border-slate-200 dark:border-slate-800/80 rounded-2xl p-5 shadow-sm">
+          <div class="flex items-center justify-between text-slate-400 mb-2">
+            <span class="text-xs font-medium">Posts / Week</span>
+            <i data-lucide="calendar-clock" class="w-4 h-4 text-blue-500"></i>
+          </div>
+          <div id="kpiPostsWeek" class="text-2xl font-bold">—</div>
+          <div id="kpiOrigSplit" class="text-[11px] text-slate-500 mt-1">—</div>
         </div>
-        <div class="bg-slate-900 border border-slate-800 rounded-xl p-4">
-          <div id="kpiAvgLen" class="text-2xl font-bold text-white">—</div>
-          <div class="text-xs text-slate-400 mt-1">Avg post length (chars)</div>
-          <div id="kpiMedLen" class="text-[11px] text-slate-500 mt-0.5">median —</div>
+
+        <div class="bg-white dark:bg-slate-900/60 border border-slate-200 dark:border-slate-800/80 rounded-2xl p-5 shadow-sm">
+          <div class="flex items-center justify-between text-slate-400 mb-2">
+            <span class="text-xs font-medium">Avg Length</span>
+            <i data-lucide="align-left" class="w-4 h-4 text-indigo-500"></i>
+          </div>
+          <div id="kpiAvgLen" class="text-2xl font-bold">—</div>
+          <div id="kpiMedLen" class="text-[11px] text-slate-500 mt-1">median —</div>
         </div>
-        <div class="bg-slate-900 border border-slate-800 rounded-xl p-4">
-          <div id="kpiLang" class="text-2xl font-bold text-white">—</div>
-          <div class="text-xs text-slate-400 mt-1">Primary language</div>
-          <div id="kpiTotalPosts" class="text-[11px] text-slate-500 mt-0.5">— posts analyzed</div>
+
+        <div class="bg-white dark:bg-slate-900/60 border border-slate-200 dark:border-slate-800/80 rounded-2xl p-5 shadow-sm">
+          <div class="flex items-center justify-between text-slate-400 mb-2">
+            <span class="text-xs font-medium">Language</span>
+            <i data-lucide="globe" class="w-4 h-4 text-emerald-500"></i>
+          </div>
+          <div id="kpiLang" class="text-2xl font-bold">—</div>
+          <div id="kpiTotalPosts" class="text-[11px] text-slate-500 mt-1">— posts</div>
         </div>
       </div>
 
-      <!-- Breakdown Grids -->
-      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-        <div class="bg-slate-900 border border-slate-800 rounded-xl p-4">
-          <h3 class="font-bold text-sm mb-3 text-slate-200">Format mix <span class="text-xs font-normal text-slate-500">(avg engagement)</span></h3>
-          <div id="formatMixBox" class="space-y-2.5 text-xs"></div>
+      <!-- Interactive Charts (Chart.js) -->
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <div class="bg-white dark:bg-slate-900/60 border border-slate-200 dark:border-slate-800/80 rounded-2xl p-5 shadow-sm">
+          <h3 class="font-bold text-sm mb-4">Posting Days (Count & Avg Engagement)</h3>
+          <div class="h-56"><canvas id="daysCanvas"></canvas></div>
         </div>
 
-        <div class="bg-slate-900 border border-slate-800 rounded-xl p-4">
-          <h3 class="font-bold text-sm mb-3 text-slate-200">Post length vs engagement</h3>
-          <div id="lengthMixBox" class="space-y-2.5 text-xs"></div>
-        </div>
-
-        <div class="bg-slate-900 border border-slate-800 rounded-xl p-4">
-          <h3 class="font-bold text-sm mb-3 text-slate-200">Opening hooks</h3>
-          <div id="hooksBox" class="space-y-2.5 text-xs"></div>
-        </div>
-
-        <div class="bg-slate-900 border border-slate-800 rounded-xl p-4">
-          <h3 class="font-bold text-sm mb-3 text-slate-200">Call to action (CTA)</h3>
-          <div id="ctaBox" class="space-y-2.5 text-xs"></div>
+        <div class="bg-white dark:bg-slate-900/60 border border-slate-200 dark:border-slate-800/80 rounded-2xl p-5 shadow-sm">
+          <h3 class="font-bold text-sm mb-4">Format Mix (Avg Engagement)</h3>
+          <div class="h-56"><canvas id="formatCanvas"></canvas></div>
         </div>
       </div>
 
-      <!-- Posting Days -->
-      <div class="bg-slate-900 border border-slate-800 rounded-xl p-4">
-        <h3 class="font-bold text-sm mb-4 text-slate-200">Posting days <span class="text-xs font-normal text-slate-500">(posts & avg engagement)</span></h3>
-        <div id="daysChart" class="grid grid-cols-7 gap-2 items-end h-32 pt-4 text-center"></div>
+      <!-- Hooks & CTA Breakdown -->
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <div class="bg-white dark:bg-slate-900/60 border border-slate-200 dark:border-slate-800/80 rounded-2xl p-5 shadow-sm">
+          <h3 class="font-bold text-sm mb-4 flex items-center gap-2">
+            <i data-lucide="anchor" class="w-4 h-4 text-indigo-500"></i> Opening Hooks
+          </h3>
+          <div id="hooksBox" class="space-y-3 text-xs"></div>
+        </div>
+
+        <div class="bg-white dark:bg-slate-900/60 border border-slate-200 dark:border-slate-800/80 rounded-2xl p-5 shadow-sm">
+          <h3 class="font-bold text-sm mb-4 flex items-center gap-2">
+            <i data-lucide="megaphone" class="w-4 h-4 text-emerald-500"></i> Call to Action (CTA)
+          </h3>
+          <div id="ctaBox" class="space-y-3 text-xs"></div>
+        </div>
       </div>
 
       <!-- Top Posts -->
-      <div class="bg-slate-900 border border-slate-800 rounded-xl p-4">
-        <h3 class="font-bold text-sm mb-3 text-slate-200">Top posts <span class="text-xs font-normal text-slate-500">(الأعلى تفاعلاً)</span></h3>
-        <div id="topPostsBox" class="space-y-3"></div>
+      <div class="bg-white dark:bg-slate-900/60 border border-slate-200 dark:border-slate-800/80 rounded-2xl p-5 shadow-sm">
+        <h3 class="font-bold text-sm mb-4 flex items-center gap-2">
+          <i data-lucide="trophy" class="w-4 h-4 text-amber-500"></i> Top Performing Posts
+        </h3>
+        <div id="topPostsBox" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
       </div>
     </section>
 
     <!-- ==================== STEP 4: WRITING ==================== -->
-    <section id="step4" class="hidden space-y-5">
-      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-4">
-        <div class="flex flex-wrap items-center justify-between gap-2">
-          <h2 class="font-bold text-base text-emerald-400">توليد بوست بنفس استراتيجية الإنفلونسر + الـ Context بتاعك</h2>
-          <span id="savedPostsBadge" class="text-[11px] text-slate-400 bg-slate-950 border border-slate-800 px-2.5 py-1 rounded-full"></span>
-        </div>
+    <section id="step4" class="hidden space-y-6">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        
+        <!-- Left Column: Controls & History -->
+        <div class="lg:col-span-5 space-y-6">
+          <div class="bg-white dark:bg-slate-900/60 border border-slate-200 dark:border-slate-800/80 rounded-2xl p-5 shadow-sm space-y-4">
+            <div class="flex items-center justify-between">
+              <h2 class="font-bold text-sm flex items-center gap-2">
+                <i data-lucide="pen-tool" class="w-4 h-4 text-emerald-500"></i>
+                <span data-i18n="writeTitle">إعدادات البوست الجديد</span>
+              </h2>
+              <span id="savedPostsBadge" class="text-[10px] font-medium px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400"></span>
+            </div>
 
-        <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
-          <div class="md:col-span-3">
-            <label class="text-xs text-slate-300 block mb-1">فكرة البوست اللي عايز تكتبه</label>
-            <input id="postIdea" type="text" placeholder="مثال: إزاي طالب تجارة أو BIS يبدأ يتعلم SAP FICO من الصفر؟"
-              class="w-full p-2.5 rounded-lg bg-slate-950 border border-slate-800 text-sm outline-none focus:border-emerald-500">
-          </div>
-
-          <div>
-            <label class="text-xs text-slate-400 block mb-1">لغة البوست</label>
-            <select id="postLang" class="w-full p-2 rounded-lg bg-slate-950 border border-slate-800 text-xs">
-              <option value="ar">عامية مصرية مهنية (Arabic)</option>
-              <option value="en">إنجليزي احترافي (English)</option>
-            </select>
-          </div>
-
-          <div>
-            <label class="text-xs text-slate-400 block mb-1">نوع الـ Hook</label>
-            <select id="selectedHook" class="w-full p-2 rounded-lg bg-slate-950 border border-slate-800 text-xs">
-              <option value="أقوى Hook حسب التحليل">تلقائي (الأقوى في التحليل)</option>
-              <option value="contrarian (رأي عكس السائد)">Contrarian (رأي عكس السائد)</option>
-              <option value="how / why (إزاي أو ليه)">How / Why (إزاي / ليه)</option>
-              <option value="question (سؤال صادم)">Question (سؤال مباشر)</option>
-              <option value="story (قصة وموقف عملي)">Story (قصة وموقف)</option>
-            </select>
-          </div>
-
-          <div>
-            <label class="text-xs text-slate-400 block mb-1">نوع الـ CTA</label>
-            <select id="selectedCta" class="w-full p-2 rounded-lg bg-slate-950 border border-slate-800 text-xs">
-              <option value="أقوى CTA حسب التحليل">تلقائي (الأقوى في التحليل)</option>
-              <option value="comment (سؤال للتعليقات)">Comment (تفاعل في الكومنتات)</option>
-              <option value="dm (ابعتلي رسالة)">DM (رسالة خاصة)</option>
-              <option value="follow / share (متابعة أو شير)">Follow / Share</option>
-            </select>
-          </div>
-        </div>
-
-        <div class="flex flex-wrap items-center gap-3 pt-1">
-          <button onclick="generateWithOpenRouter()" id="genBtn" class="bg-emerald-600 hover:bg-emerald-500 px-5 py-2.5 rounded-xl font-bold text-sm">
-            ✨ اكتب البوست تلقائي (بـ OpenRouter)
-          </button>
-          <button onclick="copySmartPrompt()" class="bg-blue-600 hover:bg-blue-500 px-4 py-2.5 rounded-xl font-bold text-xs">
-            📋 نسخ البرومبت للشات (بدون API)
-          </button>
-          <span id="writeStatus" class="text-xs text-slate-400"></span>
-        </div>
-      </div>
-
-      <!-- LinkedIn Post Preview Card -->
-      <div id="previewCard" class="hidden bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden">
-        <div class="bg-slate-950/70 px-5 py-3 border-b border-slate-800 flex flex-wrap items-center justify-between gap-2">
-          <div class="flex items-center gap-2 text-xs">
-            <span id="badgeHook" class="bg-blue-500/20 text-blue-300 border border-blue-500/30 px-2.5 py-0.5 rounded-full">hook: auto</span>
-            <span id="badgeCta" class="bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 px-2.5 py-0.5 rounded-full">CTA: auto</span>
-          </div>
-          <button onclick="copyGeneratedPost()" class="bg-slate-800 hover:bg-slate-700 text-xs px-3 py-1.5 rounded-lg font-bold">
-            📋 Copy post
-          </button>
-        </div>
-
-        <div class="p-5 bg-white text-slate-900 m-4 rounded-xl shadow">
-          <div class="flex items-center gap-3 mb-3">
-            <div class="w-10 h-10 rounded-full bg-blue-600 text-white flex items-center justify-center font-bold text-sm" id="avatarInitial">A</div>
             <div>
-              <div id="previewAuthor" class="font-bold text-sm text-slate-900">Your Name</div>
-              <div class="text-[11px] text-slate-500">now · 🌐</div>
+              <label class="text-xs font-medium text-slate-600 dark:text-slate-300 block mb-1.5" data-i18n="ideaLabel">فكرة البوست</label>
+              <textarea id="postIdea" rows="3" placeholder="مثال: إزاي طالب تجارة أو BIS يبدأ يتعلم SAP FICO من الصفر؟"
+                class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-950/80 border border-slate-200 dark:border-slate-800 text-sm focus:border-emerald-500 outline-none transition"></textarea>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-3 lg:grid-cols-1 gap-3">
+              <div>
+                <label class="text-[11px] text-slate-500 dark:text-slate-400 block mb-1" data-i18n="postLangLabel">لغة البوست</label>
+                <select id="postLang" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-950/80 border border-slate-200 dark:border-slate-800 text-xs outline-none">
+                  <option value="ar">عامية مصرية مهنية (Arabic)</option>
+                  <option value="en">إنجليزي احترافي (English)</option>
+                </select>
+              </div>
+              <div>
+                <label class="text-[11px] text-slate-500 dark:text-slate-400 block mb-1">Opening Hook</label>
+                <select id="selectedHook" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-950/80 border border-slate-200 dark:border-slate-800 text-xs outline-none">
+                  <option value="أقوى Hook حسب التحليل">Auto (Best from Insights)</option>
+                  <option value="contrarian (رأي عكس السائد)">Contrarian</option>
+                  <option value="how / why (إزاي أو ليه)">How / Why</option>
+                  <option value="question (سؤال صادم)">Question</option>
+                  <option value="story (قصة وموقف عملي)">Story</option>
+                </select>
+              </div>
+              <div>
+                <label class="text-[11px] text-slate-500 dark:text-slate-400 block mb-1">Call to Action (CTA)</label>
+                <select id="selectedCta" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-950/80 border border-slate-200 dark:border-slate-800 text-xs outline-none">
+                  <option value="أقوى CTA حسب التحليل">Auto (Best from Insights)</option>
+                  <option value="comment (سؤال للتعليقات)">Comment</option>
+                  <option value="dm (ابعتلي رسالة)">DM</option>
+                  <option value="follow / share (متابعة أو شير)">Follow / Share</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="flex flex-col gap-2 pt-2">
+              <button onclick="generateWithOpenRouter()" id="genBtn" class="w-full flex items-center justify-center gap-2 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white py-3 rounded-xl font-bold text-sm shadow-lg shadow-emerald-500/20 transition disabled:opacity-50">
+                <i data-lucide="sparkles" class="w-4 h-4"></i>
+                <span data-i18n="genBtnText">توليد البوست (OpenRouter)</span>
+              </button>
+              <button onclick="copySmartPrompt()" class="w-full flex items-center justify-center gap-2 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 py-2.5 rounded-xl font-semibold text-xs transition">
+                <i data-lucide="clipboard-copy" class="w-3.5 h-3.5 text-blue-500"></i>
+                <span data-i18n="copyPromptBtn">نسخ البرومبت للشات (بدون API)</span>
+              </button>
             </div>
           </div>
-          <div id="generatedPostText" dir="auto" contenteditable="true" class="text-sm leading-relaxed whitespace-pre-line outline-none"></div>
+
+          <!-- Post History -->
+          <div class="bg-white dark:bg-slate-900/60 border border-slate-200 dark:border-slate-800/80 rounded-2xl p-5 shadow-sm">
+            <div class="flex items-center justify-between mb-3">
+              <h3 class="font-bold text-xs text-slate-500 dark:text-slate-400 uppercase tracking-wider flex items-center gap-1.5">
+                <i data-lucide="history" class="w-3.5 h-3.5"></i> <span data-i18n="historyTitle">أرشيف البوستات</span>
+              </h3>
+              <button onclick="clearHistory()" class="text-[11px] text-rose-500 hover:underline">مسح</button>
+            </div>
+            <div id="historyList" class="space-y-2 max-h-56 overflow-y-auto text-xs"></div>
+          </div>
         </div>
+
+        <!-- Right Column: Realistic LinkedIn Preview -->
+        <div class="lg:col-span-7">
+          <div class="bg-white dark:bg-slate-900/60 border border-slate-200 dark:border-slate-800/80 rounded-2xl overflow-hidden shadow-sm">
+            <!-- Preview Toolbar -->
+            <div class="px-5 py-3 border-b border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2 bg-slate-50/70 dark:bg-slate-950/50">
+              <div class="flex items-center gap-2 text-[11px]">
+                <span id="charCountBadge" class="px-2.5 py-1 rounded-full bg-slate-200/70 dark:bg-slate-800 font-mono">0 chars</span>
+                <button onclick="toggleFoldPreview()" id="foldBtn" class="px-2.5 py-1 rounded-full border border-slate-300 dark:border-slate-700 hover:bg-slate-200 dark:hover:bg-slate-800 transition">
+                  👁️ See More Fold
+                </button>
+              </div>
+              <button onclick="copyGeneratedPost()" class="flex items-center gap-1.5 bg-blue-600 hover:bg-blue-500 text-white text-xs px-3.5 py-1.5 rounded-lg font-bold transition">
+                <i data-lucide="copy" class="w-3.5 h-3.5"></i> Copy Post
+              </button>
+            </div>
+
+            <!-- LinkedIn Card Mockup -->
+            <div class="p-4 sm:p-6 bg-slate-100/70 dark:bg-[#0b1120]">
+              <div class="bg-white text-slate-900 rounded-xl border border-slate-200 shadow-sm overflow-hidden max-w-xl mx-auto">
+                <!-- Author Header -->
+                <div class="p-4 flex items-center gap-3">
+                  <div id="avatarInitial" class="w-12 h-12 rounded-full bg-gradient-to-br from-blue-600 to-indigo-600 text-white flex items-center justify-center font-bold text-lg shrink-0">A</div>
+                  <div class="min-w-0">
+                    <div id="previewAuthor" class="font-bold text-sm text-slate-900 truncate">Your Name</div>
+                    <div class="text-xs text-slate-500 flex items-center gap-1">
+                      <span>Now</span> · <i data-lucide="globe-2" class="w-3 h-3"></i>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Editable Post Body -->
+                <div class="px-4 pb-4">
+                  <div id="generatedPostText" dir="auto" contenteditable="true" oninput="updateCharCount()"
+                    class="text-[14px] leading-[1.6] whitespace-pre-line outline-none min-h-[180px] text-slate-800 empty:before:content-['سيظهر_البوست_هنا_جاهزاً_للتعديل_والنسخ...'] empty:before:text-slate-400"></div>
+                </div>
+
+                <!-- Fake LinkedIn Engagement Bar -->
+                <div class="px-4 py-2.5 border-t border-slate-100 flex items-center justify-around text-slate-500 text-xs font-semibold">
+                  <span class="flex items-center gap-1.5"><i data-lucide="thumbs-up" class="w-4 h-4"></i> Like</span>
+                  <span class="flex items-center gap-1.5"><i data-lucide="message-square" class="w-4 h-4"></i> Comment</span>
+                  <span class="flex items-center gap-1.5"><i data-lucide="repeat-2" class="w-4 h-4"></i> Repost</span>
+                  <span class="flex items-center gap-1.5"><i data-lucide="send" class="w-4 h-4"></i> Send</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
       </div>
     </section>
 
-  </div>
+  </main>
 
   <script>
     let scrapedPosts = [];
     let insightsSummaryText = "";
+    let daysChartInst = null;
+    let formatChartInst = null;
+    let isFolded = false;
+    let currentLang = 'ar';
 
+    const i18n = {
+      ar: {
+        subtitle: 'استوديو تحليل وكتابة المحتوى',
+        step1: 'البروفايل', step2: 'السحب', step3: 'التحليلات', step4: 'الكتابة',
+        ctxTitle: 'بياناتك الشخصية (Your Context)',
+        ctxDesc: 'الـ AI هيستخدمها عشان يكتب بلسانك ومجالك مش بلسان الإنفلونسر.',
+        nameLabel: 'اسمك والمسمى الوظيفي', bioLabel: 'أنت مين؟ بتعمل إيه؟ ومين جمهورك؟',
+        targetTitle: 'بروفايل الإنفلونسر', targetDesc: 'اللينك اللي عايز تدرس أسلوبه في الكتابة.',
+        keysTitle: 'مفاتيح الـ API', keysDesc: 'تُحفظ محلياً في متصفحك فقط بأمان.',
+        saveNext: 'حفظ والانتقال للسحب', scrapeTitle: 'إعدادات سحب البوستات',
+        targetLabel: 'البروفايل:', postsCount: 'عدد البوستات:', timeWin: 'الفترة الزمنية',
+        incReposts: 'تضمين الـ Reposts', startScrape: 'بدء سحب وتحليل البروفايل',
+        insightsTitle: 'لوحة التحليلات (Insights)', goWrite: 'الانتقال لكتابة البوست',
+        writeTitle: 'إعدادات البوست الجديد', ideaLabel: 'فكرة البوست', postLangLabel: 'لغة البوست',
+        genBtnText: 'توليد البوست (OpenRouter)', copyPromptBtn: 'نسخ البرومبت للشات (بدون API)',
+        historyTitle: 'أرشيف البوستات'
+      },
+      en: {
+        subtitle: 'AI Content Analytics & Writing Studio',
+        step1: 'Profile', step2: 'Scraping', step3: 'Insights', step4: 'Writing',
+        ctxTitle: 'Your Context',
+        ctxDesc: 'Used by AI to write in your own voice and niche.',
+        nameLabel: 'Name & Headline', bioLabel: 'Who are you, what do you do, and who is your audience?',
+        targetTitle: 'Profile to Study', targetDesc: 'LinkedIn profile URL to analyze.',
+        keysTitle: 'API Keys', keysDesc: 'Stored securely in your browser only.',
+        saveNext: 'Save & Continue to Scraping', scrapeTitle: 'Scrape Settings',
+        targetLabel: 'Target:', postsCount: 'Posts to scrape:', timeWin: 'Time Window',
+        incReposts: 'Include Reposts', startScrape: 'Scrape & Analyze Profile',
+        insightsTitle: 'Profile Insights', goWrite: 'Continue to Writing',
+        writeTitle: 'New Post Settings', ideaLabel: 'Post Idea', postLangLabel: 'Post Language',
+        genBtnText: 'Generate Post (OpenRouter)', copyPromptBtn: 'Copy Prompt for Chat (No API)',
+        historyTitle: 'Post History'
+      }
+    };
+
+    // ---- Init ----
     window.onload = () => {
+      lucide.createIcons();
       document.getElementById('userName').value = localStorage.getItem('ls_name') || '';
       document.getElementById('userContext').value = localStorage.getItem('ls_context') || '';
       document.getElementById('profileUrl').value = localStorage.getItem('ls_url') || '';
       document.getElementById('profileLabel').value = localStorage.getItem('ls_label') || '';
       document.getElementById('apifyToken').value = localStorage.getItem('apify_token') || '';
       document.getElementById('openrouterKey').value = localStorage.getItem('openrouter_key') || '';
+      updateAuthorPreview();
       updateSlider();
+      renderHistory();
 
-      // استرجاع آخر بوستات مسحوبة تلقائياً عشان متتمسحش مع الـ Refresh
       const saved = localStorage.getItem('ls_posts');
       if (saved) {
         try {
           scrapedPosts = JSON.parse(saved);
-          if (Array.isArray(scrapedPosts) && scrapedPosts.length > 0) {
-            buildInsights();
-          }
+          if (Array.isArray(scrapedPosts) && scrapedPosts.length > 0) buildInsights();
         } catch (e) {}
       }
       updateSavedBadge();
     };
 
-    function updateSavedBadge() {
-      const el = document.getElementById('savedPostsBadge');
-      el.innerText = scrapedPosts.length
-        ? `📊 معتمد على ${scrapedPosts.length} بوست محفوظ`
-        : '⚠️ لم يتم سحب بوستات بعد (هيكتب بأسلوب عام)';
+    // ---- Toast Notifications ----
+    function showToast(msg, type = 'info') {
+      const colors = {
+        success: 'bg-emerald-600 text-white',
+        error: 'bg-rose-600 text-white',
+        info: 'bg-slate-800 text-white dark:bg-white dark:text-slate-900'
+      };
+      const el = document.createElement('div');
+      el.className = `${colors[type]} px-4 py-3 rounded-xl text-xs font-semibold shadow-xl flex items-center gap-2 transition-all duration-300`;
+      el.innerText = msg;
+      document.getElementById('toastContainer').appendChild(el);
+      setTimeout(() => { el.style.opacity = '0'; setTimeout(() => el.remove(), 300); }, 3200);
+    }
+
+    // ---- Theme & Language ----
+    function toggleTheme() {
+      const html = document.documentElement;
+      html.classList.toggle('dark');
+      const isDark = html.classList.contains('dark');
+      document.getElementById('themeIcon').setAttribute('data-lucide', isDark ? 'sun' : 'moon');
+      lucide.createIcons();
+      if (scrapedPosts.length) buildInsights();
+    }
+
+    function toggleLang() {
+      currentLang = currentLang === 'ar' ? 'en' : 'ar';
+      document.documentElement.lang = currentLang;
+      document.documentElement.dir = currentLang === 'ar' ? 'rtl' : 'ltr';
+      document.getElementById('langLabel').innerText = currentLang === 'ar' ? 'EN' : 'عربي';
+      document.querySelectorAll('[data-i18n]').forEach(el => {
+        const key = el.getAttribute('data-i18n');
+        if (i18n[currentLang][key]) el.innerText = i18n[currentLang][key];
+      });
     }
 
     function goStep(n) {
       [1, 2, 3, 4].forEach(i => {
         document.getElementById('step' + i).classList.toggle('hidden', i !== n);
         const tab = document.getElementById('tab' + i);
-        tab.className = (i === n ? 'tab-active' : 'tab-inactive') + ' px-3 py-2 rounded-lg border transition';
+        if (i === n) {
+          tab.className = 'step-btn-active flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl text-xs font-bold transition';
+        } else {
+          tab.className = 'text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl text-xs font-bold transition';
+        }
       });
-      if (n === 2) {
-        document.getElementById('targetDisplay').innerText = document.getElementById('profileUrl').value || 'لم يتم إدخال لينك';
-      }
-      if (n === 4) updateSavedBadge();
+      if (n === 2) document.getElementById('targetDisplay').innerText = document.getElementById('profileUrl').value || '—';
+      if (n === 4) { updateSavedBadge(); updateAuthorPreview(); }
     }
 
     function updateSlider() {
       const v = document.getElementById('postLimit').value;
       document.getElementById('postCountLabel').innerText = v;
       document.getElementById('costEst').innerText = (v * 0.002).toFixed(2);
+    }
+
+    function updateAuthorPreview() {
+      const name = document.getElementById('userName').value.trim() || 'Your Profile';
+      document.getElementById('previewAuthor').innerText = name;
+      document.getElementById('avatarInitial').innerText = name.charAt(0).toUpperCase();
+    }
+
+    function updateSavedBadge() {
+      const el = document.getElementById('savedPostsBadge');
+      el.innerText = scrapedPosts.length ? `${scrapedPosts.length} posts loaded` : 'No posts scraped';
     }
 
     function saveProfileAndNext() {
@@ -354,11 +607,12 @@
       localStorage.setItem('ls_label', document.getElementById('profileLabel').value.trim());
       localStorage.setItem('apify_token', document.getElementById('apifyToken').value.trim());
       localStorage.setItem('openrouter_key', document.getElementById('openrouterKey').value.trim());
-      if (!document.getElementById('profileUrl').value.trim()) return alert('دخل لينك بروفايل لينكدإن الأول!');
+      if (!document.getElementById('profileUrl').value.trim()) return showToast('دخل لينك بروفايل لينكدإن الأول!', 'error');
+      showToast('تم حفظ بياناتك بنجاح', 'success');
       goStep(2);
     }
 
-    // ---- Step 2: Scraping via Apify ----
+    // ---- Step 2: Scraping ----
     async function runScraper() {
       const token = document.getElementById('apifyToken').value.trim();
       const url = document.getElementById('profileUrl').value.trim();
@@ -366,13 +620,14 @@
       const includeReposts = document.getElementById('includeReposts').checked;
       const timeWindow = document.getElementById('timeWindow').value;
       const status = document.getElementById('scrapeStatus');
+      const statusText = document.getElementById('scrapeStatusText');
       const btn = document.getElementById('scrapeBtn');
 
-      if (!token) return alert('دخل Apify API Token في خطوة 1 (Profile) الأول!');
-      if (!url) return alert('دخل لينك بروفايل لينكدإن!');
+      if (!token) return showToast('دخل Apify API Token في خطوة 1 الأول!', 'error');
+      if (!url) return showToast('دخل لينك بروفايل لينكدإن!', 'error');
 
       status.classList.remove('hidden');
-      status.innerText = `جاري سحب آخر ${limit} بوست من Apify... (بتاخد من 15 لـ 35 ثانية)`;
+      statusText.innerText = `جاري سحب آخر ${limit} بوست من Apify... (15-35 ثانية)`;
       btn.disabled = true;
 
       try {
@@ -383,9 +638,7 @@
           body: JSON.stringify({ username: url, limit: limit })
         });
         const raw = await res.json();
-        if (!Array.isArray(raw) || raw.length === 0) {
-          throw new Error('لم يتم سحب أي بوستات. اتأكد من اللينك أو التوكن.');
-        }
+        if (!Array.isArray(raw) || raw.length === 0) throw new Error('لم يتم سحب أي بوستات. اتأكد من اللينك أو التوكن.');
 
         const now = Date.now();
         scrapedPosts = raw.map(p => {
@@ -395,44 +648,33 @@
           const shares = p.stats?.reposts ?? p.numShares ?? 0;
           const isRepost = p.post_type === 'repost' || Boolean(p.isRepost);
           const ts = p.posted_at?.timestamp || (p.posted_at?.date ? Date.parse(p.posted_at.date) : Date.now());
-
           let format = 'text';
           const mType = (p.media?.type || '').toLowerCase();
           if (mType.includes('video') || p.video) format = 'video';
-          else if (mType.includes('carousel') || mType.includes('document') || (p.media?.items?.length > 1)) format = 'multi-image';
+          else if (mType.includes('carousel') || mType.includes('document') || (p.media?.items?.length > 1)) format = 'carousel';
           else if (mType.includes('image') || p.media?.url || (p.media?.items?.length === 1)) format = 'image';
-
-          return {
-            text, reactions, comments, shares,
-            engagement: reactions + comments + shares,
-            isRepost, format, timestamp: ts,
-            length: text.length
-          };
+          return { text, reactions, comments, shares, engagement: reactions + comments + shares, isRepost, format, timestamp: ts, length: text.length };
         }).filter(p => {
           if (!p.text) return false;
           if (!includeReposts && p.isRepost) return false;
-          if (timeWindow !== 'all') {
-            const days = parseInt(timeWindow);
-            if ((now - p.timestamp) > days * 86400000) return false;
-          }
+          if (timeWindow !== 'all' && (now - p.timestamp) > parseInt(timeWindow) * 86400000) return false;
           return true;
         });
 
-        if (scrapedPosts.length === 0) throw new Error('كل البوستات اتفلترت! جرب تغير الفترة الزمنية أو تفعّل Reposts.');
-
+        if (!scrapedPosts.length) throw new Error('كل البوستات اتفلترت! غير الفترة الزمنية أو فعّل Reposts.');
         localStorage.setItem('ls_posts', JSON.stringify(scrapedPosts));
-        status.innerText = `✅ تم سحب وحفظ ${scrapedPosts.length} بوست بنجاح! جاري بناء الداشبورد...`;
+        showToast(`تم سحب ${scrapedPosts.length} بوست بنجاح!`, 'success');
         buildInsights();
-        updateSavedBadge();
-        setTimeout(() => goStep(3), 500);
+        goStep(3);
       } catch (err) {
-        status.innerText = '❌ خطأ: ' + err.message;
+        showToast(err.message, 'error');
       } finally {
+        status.classList.add('hidden');
         btn.disabled = false;
       }
     }
 
-    // ---- Step 3: Local Analytics Dashboard ----
+    // ---- Step 3: Insights & Charts ----
     function median(arr) {
       if (!arr.length) return 0;
       const s = [...arr].sort((a, b) => a - b);
@@ -441,11 +683,11 @@
     }
 
     function detectHook(text) {
-      const firstLine = text.split('\n')[0] || '';
-      if (/[؟?]/.test(firstLine)) return 'question';
-      if (/^(إزاي|ازاي|كيف|ليه|لماذا|how|why)/i.test(firstLine)) return 'how / why';
-      if (/\d+/.test(firstLine)) return 'list / number';
-      if (/(موقف|قصة|امبارح|النهارده|من فترة|story|yesterday)/i.test(firstLine)) return 'story';
+      const first = text.split('\n')[0] || '';
+      if (/[؟?]/.test(first)) return 'question';
+      if (/^(إزاي|ازاي|كيف|ليه|لماذا|how|why)/i.test(first)) return 'how / why';
+      if (/\d+/.test(first)) return 'list / number';
+      if (/(موقف|قصة|امبارح|النهارده|من فترة|story|yesterday)/i.test(first)) return 'story';
       return 'statement / contrarian';
     }
 
@@ -457,22 +699,20 @@
       return 'none / soft';
     }
 
-    function renderBarList(containerId, groups, colorClass) {
+    function renderBarList(id, groups, color) {
       const entries = Object.entries(groups).map(([k, list]) => ({
-        key: k,
-        count: list.length,
+        key: k, count: list.length,
         avg: list.length ? Math.round(list.reduce((s, p) => s + p.engagement, 0) / list.length) : 0
       })).sort((a, b) => b.avg - a.avg);
-
-      const maxAvg = Math.max(...entries.map(e => e.avg), 1);
-      document.getElementById(containerId).innerHTML = entries.map(e => `
+      const max = Math.max(...entries.map(e => e.avg), 1);
+      document.getElementById(id).innerHTML = entries.map(e => `
         <div>
           <div class="flex justify-between mb-1">
-            <span class="text-slate-300 font-medium">${e.key} <span class="text-slate-500">(n=${e.count})</span></span>
-            <span class="text-slate-200 font-bold">${e.avg.toLocaleString()} avg</span>
+            <span class="font-medium">${e.key} <span class="text-slate-400">(${e.count})</span></span>
+            <span class="font-bold font-mono">${e.avg.toLocaleString()}</span>
           </div>
-          <div class="w-full bg-slate-950 h-2 rounded-full overflow-hidden">
-            <div class="${colorClass} h-full rounded-full" style="width:${Math.max(5, (e.avg / maxAvg) * 100)}%"></div>
+          <div class="w-full bg-slate-100 dark:bg-slate-800 h-2 rounded-full overflow-hidden">
+            <div class="${color} h-full rounded-full" style="width:${Math.max(5, (e.avg / max) * 100)}%"></div>
           </div>
         </div>
       `).join('');
@@ -487,26 +727,23 @@
       const medEng = Math.round(median(engs));
       const avgLen = Math.round(lens.reduce((a, b) => a + b, 0) / n);
       const medLen = Math.round(median(lens));
-
       const times = scrapedPosts.map(p => p.timestamp).sort((a, b) => a - b);
       const spanWeeks = Math.max(1, (times[times.length - 1] - times[0]) / (7 * 86400000));
       const postsPerWeek = (n / spanWeeks).toFixed(1);
       const origCount = scrapedPosts.filter(p => !p.isRepost).length;
+      const lang = scrapedPosts.filter(p => /[\u0600-\u06FF]/.test(p.text)).length >= n / 2 ? 'Arabic' : 'English';
 
-      const arPosts = scrapedPosts.filter(p => /[\u0600-\u06FF]/.test(p.text)).length;
-      const lang = arPosts >= n / 2 ? 'Arabic' : 'English';
-
-      document.getElementById('insightsSubtitle').innerText = `${document.getElementById('profileLabel').value || document.getElementById('profileUrl').value}`;
+      document.getElementById('insightsSubtitle').innerText = document.getElementById('profileLabel').value || document.getElementById('profileUrl').value;
       document.getElementById('kpiAvgEng').innerText = avgEng.toLocaleString();
       document.getElementById('kpiMedEng').innerText = `median ${medEng.toLocaleString()}`;
       document.getElementById('kpiPostsWeek').innerText = postsPerWeek;
-      document.getElementById('kpiOrigSplit').innerText = `${origCount} original · ${n - origCount} reposts`;
+      document.getElementById('kpiOrigSplit').innerText = `${origCount} orig · ${n - origCount} reposts`;
       document.getElementById('kpiAvgLen').innerText = avgLen;
       document.getElementById('kpiMedLen').innerText = `median ${medLen}`;
       document.getElementById('kpiLang').innerText = lang;
       document.getElementById('kpiTotalPosts').innerText = `${n} posts analyzed`;
 
-      const formats = {}, lengths = { 'short (<300)': [], 'medium (300-1000)': [], 'long (>1000)': [] }, hooks = {}, ctas = {};
+      const formats = {}, hooks = {}, ctas = {};
       const dayNames = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
       const days = dayNames.map(d => ({ day: d, list: [] }));
 
@@ -514,58 +751,86 @@
         p.hook = detectHook(p.text);
         p.cta = detectCta(p.text);
         (formats[p.format] = formats[p.format] || []).push(p);
-        if (p.length < 300) lengths['short (<300)'].push(p);
-        else if (p.length <= 1000) lengths['medium (300-1000)'].push(p);
-        else lengths['long (>1000)'].push(p);
         (hooks[p.hook] = hooks[p.hook] || []).push(p);
         (ctas[p.cta] = ctas[p.cta] || []).push(p);
         days[new Date(p.timestamp).getDay()].list.push(p);
       });
 
-      const topFormats = renderBarList('formatMixBox', formats, 'bg-blue-500');
-      const topLengths = renderBarList('lengthMixBox', lengths, 'bg-cyan-500');
       const topHooks = renderBarList('hooksBox', hooks, 'bg-indigo-500');
       const topCtas = renderBarList('ctaBox', ctas, 'bg-emerald-500');
 
-      const maxDayCount = Math.max(...days.map(d => d.list.length), 1);
-      document.getElementById('daysChart').innerHTML = days.map(d => {
-        const avg = d.list.length ? Math.round(d.list.reduce((s, p) => s + p.engagement, 0) / d.list.length) : 0;
-        const h = Math.max(8, (d.list.length / maxDayCount) * 80);
-        return `
-          <div class="flex flex-col items-center justify-end h-full">
-            <span class="text-[10px] text-slate-400 mb-1">${d.list.length}</span>
-            <div class="w-8 bg-blue-500/80 rounded-t-md" style="height:${h}px" title="Avg eng: ${avg}"></div>
-            <span class="text-[11px] text-slate-300 mt-1.5 font-bold">${d.day}</span>
-          </div>
-        `;
-      }).join('');
+      // Chart.js Styling
+      const isDark = document.documentElement.classList.contains('dark');
+      const textColor = isDark ? '#94a3b8' : '#475569';
+      const gridColor = isDark ? 'rgba(148,163,184,0.08)' : 'rgba(15,23,42,0.06)';
 
-      const topPosts = [...scrapedPosts].sort((a, b) => b.engagement - a.engagement).slice(0, 5);
+      if (daysChartInst) daysChartInst.destroy();
+      daysChartInst = new Chart(document.getElementById('daysCanvas'), {
+        type: 'bar',
+        data: {
+          labels: dayNames,
+          datasets: [{
+            label: 'Posts',
+            data: days.map(d => d.list.length),
+            backgroundColor: '#3b82f6',
+            borderRadius: 6
+          }]
+        },
+        options: {
+          responsive: true, maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: {
+            x: { ticks: { color: textColor }, grid: { display: false } },
+            y: { ticks: { color: textColor, stepSize: 1 }, grid: { color: gridColor } }
+          }
+        }
+      });
+
+      const fmtKeys = Object.keys(formats);
+      const fmtAvgs = fmtKeys.map(k => Math.round(formats[k].reduce((s, p) => s + p.engagement, 0) / formats[k].length));
+      if (formatChartInst) formatChartInst.destroy();
+      formatChartInst = new Chart(document.getElementById('formatCanvas'), {
+        type: 'bar',
+        data: {
+          labels: fmtKeys,
+          datasets: [{
+            label: 'Avg Engagement',
+            data: fmtAvgs,
+            backgroundColor: ['#6366f1', '#10b981', '#f59e0b', '#3b82f6'],
+            borderRadius: 6
+          }]
+        },
+        options: {
+          indexAxis: 'y', responsive: true, maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: {
+            x: { ticks: { color: textColor }, grid: { color: gridColor } },
+            y: { ticks: { color: textColor }, grid: { display: false } }
+          }
+        }
+      });
+
+      const topPosts = [...scrapedPosts].sort((a, b) => b.engagement - a.engagement).slice(0, 6);
       document.getElementById('topPostsBox').innerHTML = topPosts.map(p => `
-        <div class="bg-slate-950 border border-slate-800 rounded-xl p-3.5 text-xs space-y-2">
-          <div class="flex flex-wrap items-center gap-2">
-            <span class="bg-blue-600/20 text-blue-300 px-2 py-0.5 rounded font-bold">${p.engagement.toLocaleString()} engagement</span>
-            <span class="text-slate-400">👍 ${p.reactions} · 💬 ${p.comments} · 🔁 ${p.shares}</span>
-            <span class="bg-slate-800 text-slate-300 px-2 py-0.5 rounded">${p.format}</span>
-            <span class="bg-indigo-500/20 text-indigo-300 px-2 py-0.5 rounded">hook: ${p.hook}</span>
-            <span class="bg-emerald-500/20 text-emerald-300 px-2 py-0.5 rounded">CTA: ${p.cta}</span>
+        <div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-950/70 border border-slate-200 dark:border-slate-800/80 text-xs space-y-2">
+          <div class="flex flex-wrap items-center gap-1.5">
+            <span class="bg-blue-500/15 text-blue-600 dark:text-blue-300 px-2 py-0.5 rounded-md font-bold">${p.engagement.toLocaleString()} eng</span>
+            <span class="bg-slate-200 dark:bg-slate-800 px-2 py-0.5 rounded-md">${p.format}</span>
+            <span class="bg-indigo-500/15 text-indigo-600 dark:text-indigo-300 px-2 py-0.5 rounded-md">${p.hook}</span>
           </div>
-          <p class="text-slate-300 leading-relaxed line-clamp-3">${p.text}</p>
+          <p dir="auto" class="text-slate-600 dark:text-slate-300 leading-relaxed line-clamp-3">${p.text}</p>
         </div>
       `).join('');
 
       insightsSummaryText = `
-- متوسط التفاعل: ${avgEng} (Median: ${medEng}) | متوسط طول البوست: ${avgLen} حرف | اللغة: ${lang}
-- أفضل Format: ${topFormats[0]?.key || 'text'} (${topFormats[0]?.avg || 0} تفاعل)
-- أفضل طول: ${topLengths[0]?.key || 'medium'}
-- أقوى Opening Hook: ${topHooks[0]?.key || 'question'}
-- أقوى CTA: ${topCtas[0]?.key || 'comment'}
+- متوسط التفاعل: ${avgEng} (Median: ${medEng}) | متوسط الطول: ${avgLen} حرف | اللغة: ${lang}
+- أقوى Opening Hook: ${topHooks[0]?.key || 'statement'} | أقوى CTA: ${topCtas[0]?.key || 'comment'}
 - أمثلة من أعلى 3 بوستات تفاعلاً:
-${topPosts.slice(0, 3).map((p, i) => `(${i+1}) [تفاعل: ${p.engagement} | hook: ${p.hook} | CTA: ${p.cta}]\n${p.text.slice(0, 450)}`).join('\n---\n')}
+${topPosts.slice(0, 3).map((p, i) => `(${i+1}) [تفاعل: ${p.engagement}]\n${p.text.slice(0, 400)}`).join('\n---\n')}
       `.trim();
     }
 
-    // ---- Step 4: Writing via OpenRouter ----
+    // ---- Step 4: Writing & History ----
     function buildFinalPrompt() {
       const ctx = document.getElementById('userContext').value.trim() || 'صانع محتوى مهني على لينكدإن';
       const idea = document.getElementById('postIdea').value.trim();
@@ -573,35 +838,35 @@ ${topPosts.slice(0, 3).map((p, i) => `(${i+1}) [تفاعل: ${p.engagement} | ho
       const cta = document.getElementById('selectedCta').value;
       const lang = document.getElementById('postLang').value;
 
-      const langInstruction = lang === 'ar'
-        ? 'اكتب البوست بالكامل بالعامية المصرية المهنية (مع الحفاظ على المصطلحات التقنية بالإنجليزي زي ما هي). ممنوع تكتب البوست بالإنجليزي.'
-        : 'Write the entire LinkedIn post in crisp, natural, punchy English. Avoid robotic clichés.';
+      const langRule = lang === 'ar'
+        ? 'اكتب البوست بالكامل بالعامية المصرية المهنية (مع ترك المصطلحات التقنية بالإنجليزي). ممنوع الكتابة بالإنجليزي.'
+        : 'Write the entire LinkedIn post in crisp, punchy, natural English.';
 
       return `أنت استراتيجي وكاتب محتوى محترف على LinkedIn.
 بياناتي وجمهوري (Context):
 ${ctx}
 
-تحليل أسلوب الإنفلونسر الناجح (Insights & Top Posts):
-${insightsSummaryText || 'لم يتم سحب بوستات بعد — اعتمد على أفضل ممارسات لينكدإن.'}
+تحليل أسلوب الإنفلونسر الناجح (Insights):
+${insightsSummaryText || 'اعتمد على أفضل ممارسات لينكدإن.'}
 
 المطلوب:
-اكتبلي بوست LinkedIn احترافي ومفصل (حوالي 500 إلى 800 حرف) عن الفكرة دي: "${idea}"
-- ${langInstruction}
-- التزم بنوع الـ Hook ده: ${hook}
-- التزم بنوع الـ CTA ده في النهاية: ${cta}
-- استخدم مسافات واضحة وفقرات قصيرة (سطر أو سطرين لكل فقرة) بدون أي مقدمات أو كلام خارج البوست.`;
+اكتب بوست LinkedIn احترافي (500-800 حرف) عن: "${idea}"
+- ${langRule}
+- الـ Hook: ${hook}
+- الـ CTA: ${cta}
+- مسافات واضحة وفقرات قصيرة، بدون أي مقدمات أو كلام خارج البوست.`;
     }
 
     function copySmartPrompt() {
-      if (!document.getElementById('postIdea').value.trim()) return alert('اكتب فكرة البوست الأول!');
+      if (!document.getElementById('postIdea').value.trim()) return showToast('اكتب فكرة البوست الأول!', 'error');
       navigator.clipboard.writeText(buildFinalPrompt());
-      document.getElementById('writeStatus').innerText = '✅ تم نسخ البرومبت الكامل! اعمله Paste في شات Gemini أو Claude.';
+      showToast('تم نسخ البرومبت الكامل! اعمله Paste في الشات', 'success');
     }
 
     async function callOpenRouter(key, model, prompt, lang) {
       const sys = lang === 'ar'
-        ? 'أنت كاتب محتوى لينكدإن مصري محترف. يجب أن تكون كل ردودك بالعامية المصرية المهنية فقط بدون أي مقدمات.'
-        : 'You are an expert LinkedIn ghostwriter. Output only the ready-to-publish LinkedIn post in natural English.';
+        ? 'أنت كاتب محتوى لينكدإن مصري محترف. اكتب البوست بالعامية المصرية المهنية فقط بدون أي مقدمات.'
+        : 'You are an expert LinkedIn ghostwriter. Output only the ready-to-publish LinkedIn post.';
 
       const res = await fetch('https://openrouter.ai/api/v1/chat/completions', {
         method: 'POST',
@@ -611,13 +876,7 @@ ${insightsSummaryText || 'لم يتم سحب بوستات بعد — اعتمد 
           'X-Title': 'LinkedIn Strategist',
           'Content-Type': 'application/json'
         },
-        body: JSON.stringify({
-          model: model,
-          messages: [
-            { role: 'system', content: sys },
-            { role: 'user', content: prompt }
-          ]
-        })
+        body: JSON.stringify({ model, messages: [{ role: 'system', content: sys }, { role: 'user', content: prompt }] })
       });
       const data = await res.json();
       if (data.error) throw new Error(data.error.message || JSON.stringify(data.error));
@@ -630,14 +889,13 @@ ${insightsSummaryText || 'لم يتم سحب بوستات بعد — اعتمد 
       const key = document.getElementById('openrouterKey').value.trim();
       const idea = document.getElementById('postIdea').value.trim();
       const lang = document.getElementById('postLang').value;
-      const status = document.getElementById('writeStatus');
       const btn = document.getElementById('genBtn');
 
-      if (!idea) return alert('اكتب فكرة البوست الأول!');
-      if (!key) return alert('دخل OpenRouter API Key في خطوة 1 (Profile) الأول، أو استخدم زرار نسخ البرومبت!');
+      if (!idea) return showToast('اكتب فكرة البوست الأول!', 'error');
+      if (!key) return showToast('دخل OpenRouter API Key في خطوة 1 أو استخدم زر نسخ البرومبت!', 'error');
 
-      status.innerText = 'جاري كتابة البوست...';
       btn.disabled = true;
+      showToast('جاري كتابة البوست...', 'info');
 
       try {
         const prompt = buildFinalPrompt();
@@ -647,25 +905,72 @@ ${insightsSummaryText || 'لم يتم سحب بوستات بعد — اعتمد 
         } catch (e) {
           post = await callOpenRouter(key, 'openrouter/free', prompt, lang);
         }
-
-        const author = document.getElementById('userName').value.trim() || 'Your Profile';
-        document.getElementById('previewAuthor').innerText = author;
-        document.getElementById('avatarInitial').innerText = author.charAt(0).toUpperCase();
-        document.getElementById('badgeHook').innerText = 'hook: ' + document.getElementById('selectedHook').value;
-        document.getElementById('badgeCta').innerText = 'CTA: ' + document.getElementById('selectedCta').value;
         document.getElementById('generatedPostText').innerText = post;
-        document.getElementById('previewCard').classList.remove('hidden');
-        status.innerText = '✅ تم كتابة البوست! تقدر تعدل عليه مباشرة أو تنسخه.';
+        updateCharCount();
+        saveToHistory(idea, post);
+        showToast('تم كتابة البوست بنجاح!', 'success');
       } catch (err) {
-        status.innerText = '❌ خطأ: ' + err.message;
+        showToast('خطأ: ' + err.message, 'error');
       } finally {
         btn.disabled = false;
       }
     }
 
+    function updateCharCount() {
+      const len = document.getElementById('generatedPostText').innerText.length;
+      document.getElementById('charCountBadge').innerText = `${len} chars`;
+    }
+
+    function toggleFoldPreview() {
+      isFolded = !isFolded;
+      const el = document.getElementById('generatedPostText');
+      el.classList.toggle('line-clamp-3', isFolded);
+      document.getElementById('foldBtn').innerText = isFolded ? '📖 Expand Full' : '👁️ See More Fold';
+    }
+
     function copyGeneratedPost() {
-      navigator.clipboard.writeText(document.getElementById('generatedPostText').innerText);
-      document.getElementById('writeStatus').innerText = '✅ تم نسخ البوست!';
+      const text = document.getElementById('generatedPostText').innerText.trim();
+      if (!text) return showToast('مفيش بوست لنسخه!', 'error');
+      navigator.clipboard.writeText(text);
+      showToast('تم نسخ البوست جاهز للنشر!', 'success');
+    }
+
+    // ---- History ----
+    function saveToHistory(idea, post) {
+      const hist = JSON.parse(localStorage.getItem('ls_history') || '[]');
+      hist.unshift({ idea, post, date: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) });
+      localStorage.setItem('ls_history', JSON.stringify(hist.slice(0, 10)));
+      renderHistory();
+    }
+
+    function renderHistory() {
+      const hist = JSON.parse(localStorage.getItem('ls_history') || '[]');
+      const box = document.getElementById('historyList');
+      if (!hist.length) {
+        box.innerHTML = '<p class="text-slate-400 text-center py-4">لا يوجد بوستات محفوظة بعد</p>';
+        return;
+      }
+      box.innerHTML = hist.map((item, idx) => `
+        <button onclick="loadHistory(${idx})" class="w-full text-start p-2.5 rounded-xl bg-slate-50 dark:bg-slate-950/70 hover:bg-blue-500/10 border border-slate-200 dark:border-slate-800 transition">
+          <div class="font-semibold truncate">${item.idea}</div>
+          <div class="text-[10px] text-slate-400 mt-0.5">${item.date}</div>
+        </button>
+      `).join('');
+    }
+
+    function loadHistory(idx) {
+      const hist = JSON.parse(localStorage.getItem('ls_history') || '[]');
+      if (hist[idx]) {
+        document.getElementById('generatedPostText').innerText = hist[idx].post;
+        updateCharCount();
+        showToast('تم تحميل البوست من الأرشيف', 'info');
+      }
+    }
+
+    function clearHistory() {
+      localStorage.removeItem('ls_history');
+      renderHistory();
+      showToast('تم مسح الأرشيف', 'info');
     }
   </script>
 </body>
