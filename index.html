@@ -14,8 +14,6 @@
   </script>
   <script src="https://unpkg.com/lucide@latest"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js"></script>
   <style>
     body { transition: background-color .2s, color .2s; }
     .glass { backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); }
@@ -29,45 +27,7 @@
 
   <div id="toastContainer" class="fixed bottom-5 left-5 z-50 flex flex-col gap-2 max-w-sm"></div>
 
-  <!-- ==================== AUTH SCREEN (LOGIN + OTP) ==================== -->
-  <div id="authScreen" class="min-h-screen flex items-center justify-center p-4">
-    <div class="w-full max-w-md bg-white dark:bg-slate-900/80 border border-slate-200 dark:border-slate-800 rounded-3xl p-7 shadow-2xl space-y-6">
-      <div class="text-center space-y-2">
-        <div class="w-12 h-12 mx-auto rounded-2xl bg-gradient-to-br from-blue-600 to-indigo-600 flex items-center justify-center text-white font-bold text-xl shadow-lg shadow-blue-500/30">in</div>
-        <h1 class="text-xl font-bold">LinkedIn Strategist</h1>
-        <p class="text-xs text-slate-500 dark:text-slate-400">سجّل دخول بإيميلك وهيوصلك كود تأكيد (OTP) فوراً</p>
-      </div>
-
-      <!-- Step A: Enter Email -->
-      <div id="authEmailStep" class="space-y-4">
-        <div>
-          <label class="text-xs font-medium text-slate-600 dark:text-slate-300 block mb-1.5">البريد الإلكتروني (Email)</label>
-          <input id="authEmail" type="email" dir="ltr" placeholder="name@example.com" class="w-full px-4 py-3 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-sm outline-none focus:border-blue-500">
-        </div>
-        <button onclick="sendOtp()" id="sendOtpBtn" class="w-full bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white py-3 rounded-xl font-bold text-sm shadow-lg shadow-blue-500/25 transition disabled:opacity-50">
-          إرسال كود التفعيل (OTP)
-        </button>
-      </div>
-
-      <!-- Step B: Verify 6-digit OTP -->
-      <div id="authOtpStep" class="hidden space-y-4">
-        <div class="text-center text-xs text-slate-500 dark:text-slate-400">
-          بعتنا كود من 6 أرقام على <strong id="sentEmailDisplay" class="text-blue-500" dir="ltr"></strong>
-        </div>
-        <div>
-          <label class="text-xs font-medium text-slate-600 dark:text-slate-300 block mb-1.5 text-center">أدخل كود الـ OTP</label>
-          <input id="authOtpCode" type="text" dir="ltr" maxlength="6" placeholder="123456" class="w-full px-4 py-3 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-center text-2xl tracking-[0.5em] font-mono font-bold outline-none focus:border-emerald-500">
-        </div>
-        <button onclick="verifyOtp()" id="verifyOtpBtn" class="w-full bg-emerald-600 hover:bg-emerald-500 text-white py-3 rounded-xl font-bold text-sm transition disabled:opacity-50">
-          تأكيد ودخول للأداة ✓
-        </button>
-        <button onclick="resetAuthStep()" class="w-full text-xs text-slate-400 hover:text-slate-200">تغيير الإيميل</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- ==================== MAIN APP (HIDDEN UNTIL LOGGED IN) ==================== -->
-  <div id="appWrapper" class="hidden">
+  <div id="appWrapper">
 
     <!-- POST PREVIEW MODAL -->
     <div id="postModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm" onclick="if(event.target===this) closePostModal()">
@@ -111,7 +71,7 @@
           <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-blue-600 to-indigo-600 flex items-center justify-center text-white font-bold shadow-lg shadow-blue-500/20">in</div>
           <div>
             <h1 class="font-bold text-base leading-tight">LinkedIn Strategist</h1>
-            <p id="loggedUserEmail" class="text-[11px] text-slate-500 dark:text-slate-400 font-mono"></p>
+            <p class="text-[11px] text-slate-500 dark:text-slate-400">AI Content Studio</p>
           </div>
         </div>
         <div class="flex items-center gap-2">
@@ -120,9 +80,6 @@
           </button>
           <button onclick="toggleTheme()" class="p-2 rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-100/70 dark:bg-slate-900/70">
             <i id="themeIcon" data-lucide="sun" class="w-4 h-4 text-amber-500"></i>
-          </button>
-          <button onclick="logout()" class="flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-bold text-rose-500 border border-rose-500/20 bg-rose-500/10 hover:bg-rose-500/20 transition" title="تسجيل خروج">
-            <i data-lucide="log-out" class="w-3.5 h-3.5"></i> خروج
           </button>
         </div>
       </div>
@@ -157,12 +114,21 @@
               <input id="profileLabel" type="text" placeholder="اسم الإنفلونسر (اختياري)" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-sm outline-none focus:border-blue-500">
             </div>
             <div class="bg-white dark:bg-slate-900/60 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 space-y-3">
-              <div class="flex items-center justify-between">
-                <h2 class="font-bold text-sm flex items-center gap-2 text-emerald-500"><i data-lucide="key-round" class="w-4 h-4"></i>مفاتيح الـ API</h2>
-                <button onclick="sendApiGuideEmail()" class="text-[11px] text-blue-500 hover:underline font-bold">📧 ابعتلي شرح الـ API على إيميلي</button>
+              <h2 class="font-bold text-sm flex items-center gap-2 text-emerald-500"><i data-lucide="key-round" class="w-4 h-4"></i>مفاتيح الـ API</h2>
+
+              <div class="relative flex items-center">
+                <input id="apifyToken" type="password" dir="ltr" placeholder="Apify API Token (apify_api_...)" class="w-full pl-10 pr-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-xs outline-none focus:border-blue-500">
+                <button type="button" onclick="toggleSecretVisibility('apifyToken', 'eyeApify')" class="absolute left-2.5 p-1 text-slate-400 hover:text-blue-500 transition" title="إظهار / إخفاء المفتاح">
+                  <i id="eyeApify" data-lucide="eye" class="w-4 h-4"></i>
+                </button>
               </div>
-              <input id="apifyToken" type="password" placeholder="Apify API Token (apify_api_...)" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-xs outline-none focus:border-blue-500">
-              <input id="openrouterKey" type="password" placeholder="OpenRouter API Key (sk-or-v1-...)" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-xs outline-none focus:border-blue-500">
+
+              <div class="relative flex items-center">
+                <input id="openrouterKey" type="password" dir="ltr" placeholder="OpenRouter API Key (sk-or-v1-...)" class="w-full pl-10 pr-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-xs outline-none focus:border-blue-500">
+                <button type="button" onclick="toggleSecretVisibility('openrouterKey', 'eyeOpenRouter')" class="absolute left-2.5 p-1 text-slate-400 hover:text-blue-500 transition" title="إظهار / إخفاء المفتاح">
+                  <i id="eyeOpenRouter" data-lucide="eye" class="w-4 h-4"></i>
+                </button>
+              </div>
             </div>
           </div>
         </div>
@@ -298,101 +264,24 @@
   </div>
 
   <script>
-    // ==================== CONFIG (SUPABASE & EMAILJS) ====================
-    const SUPABASE_URL = 'https://syhfphnyolnzdojwaqsv.supabase.co';
-    const SUPABASE_KEY = 'sb_publishable_n2sjqaNGXc8ARWv345mpmw_YJR2xFlo';
-    const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
-
-    // حط بيانات EmailJS هنا لما تجهزها عشان يبعت إيميل الترحيب ودليل الـ API
-    const EMAILJS_CONFIG = {
-      publicKey: '',
-      serviceId: '',
-      welcomeTemplateId: '',
-      apiGuideTemplateId: ''
-    };
-    if (EMAILJS_CONFIG.publicKey) emailjs.init(EMAILJS_CONFIG.publicKey);
-
-    let currentUserEmail = '', scrapedPosts = [], displayedPosts = [], allHashtagsList = [];
+    let scrapedPosts = [], displayedPosts = [], allHashtagsList = [];
     let showAllPosts = false, showAllTags = false, insightsSummaryText = "", selectedPostLang = 'ar', currentLang = 'ar', isFolded = false;
     let daysChartInst = null, formatChartInst = null, activeModalPost = null;
 
-    // ==================== AUTH FLOW ====================
-    async function checkSession() {
-      const { data: { session } } = await sb.auth.getSession();
-      if (session?.user) enterApp(session.user.email);
-      else {
-        document.getElementById('authScreen').classList.remove('hidden');
-        document.getElementById('appWrapper').classList.add('hidden');
+    function toggleSecretVisibility(inputId, iconId) {
+      const input = document.getElementById(inputId);
+      const icon = document.getElementById(iconId);
+      if (!input) return;
+      const show = input.type === 'password';
+      input.type = show ? 'text' : 'password';
+      if (icon) {
+        icon.setAttribute('data-lucide', show ? 'eye-off' : 'eye');
+        lucide.createIcons();
       }
     }
 
-    function enterApp(email) {
-      currentUserEmail = email;
-      document.getElementById('loggedUserEmail').innerText = email;
-      document.getElementById('authScreen').classList.add('hidden');
-      document.getElementById('appWrapper').classList.remove('hidden');
-      lucide.createIcons();
-    }
-
-    async function sendOtp() {
-      const email = document.getElementById('authEmail').value.trim();
-      if (!email) return showToast('اكتب إيميلك الأول!', 'error');
-      const btn = document.getElementById('sendOtpBtn');
-      btn.disabled = true; btn.innerText = 'جاري إرسال الكود...';
-      try {
-        const { error } = await sb.auth.signInWithOtp({ email });
-        if (error) throw error;
-        document.getElementById('sentEmailDisplay').innerText = email;
-        document.getElementById('authEmailStep').classList.add('hidden');
-        document.getElementById('authOtpStep').classList.remove('hidden');
-        showToast('تم إرسال كود الـ OTP على إيميلك!', 'success');
-      } catch (e) { showToast('خطأ: ' + e.message, 'error'); }
-      finally { btn.disabled = false; btn.innerText = 'إرسال كود التفعيل (OTP)'; }
-    }
-
-    async function verifyOtp() {
-      const email = document.getElementById('authEmail').value.trim();
-      const token = document.getElementById('authOtpCode').value.trim();
-      if (token.length < 6) return showToast('اكتب الـ 6 أرقام كاملين!', 'error');
-      const btn = document.getElementById('verifyOtpBtn');
-      btn.disabled = true; btn.innerText = 'جاري التحقق...';
-      try {
-        const { data, error } = await sb.auth.verifyOtp({ email, token, type: 'email' });
-        if (error) throw error;
-        showToast('أهلاً بك! تم تأكيد حسابك بنجاح', 'success');
-        if (EMAILJS_CONFIG.publicKey && EMAILJS_CONFIG.welcomeTemplateId && !localStorage.getItem('ls_welcomed_' + email)) {
-          emailjs.send(EMAILJS_CONFIG.serviceId, EMAILJS_CONFIG.welcomeTemplateId, { to_email: email }).catch(()=>{});
-          localStorage.setItem('ls_welcomed_' + email, '1');
-        }
-        enterApp(data.user.email);
-      } catch (e) { showToast('الكود غلط أو منتهي الصلاحية!', 'error'); }
-      finally { btn.disabled = false; btn.innerText = 'تأكيد ودخول للأداة ✓'; }
-    }
-
-    function resetAuthStep() {
-      document.getElementById('authOtpStep').classList.add('hidden');
-      document.getElementById('authEmailStep').classList.remove('hidden');
-    }
-
-    async function logout() {
-      await sb.auth.signOut();
-      location.reload();
-    }
-
-    async function sendApiGuideEmail() {
-      if (!EMAILJS_CONFIG.publicKey || !EMAILJS_CONFIG.apiGuideTemplateId) {
-        return showToast('لسه مربطتش EmailJS في الكود! اربطه عشان يبعت الإيميل.', 'info');
-      }
-      try {
-        await emailjs.send(EMAILJS_CONFIG.serviceId, EMAILJS_CONFIG.apiGuideTemplateId, { to_email: currentUserEmail });
-        showToast('تم إرسال شرح الـ API على إيميلك!', 'success');
-      } catch (e) { showToast('فشل إرسال الإيميل: ' + e.text, 'error'); }
-    }
-
-    // ==================== APP INIT ====================
     window.onload = () => {
       lucide.createIcons();
-      checkSession();
       ['userName','userContext','profileUrl','profileLabel','apifyToken','openrouterKey'].forEach(id => {
         const keyMap = {userName:'ls_name',userContext:'ls_context',profileUrl:'ls_url',profileLabel:'ls_label',apifyToken:'apify_token',openrouterKey:'openrouter_key'};
         document.getElementById(id).value = localStorage.getItem(keyMap[id]) || '';
